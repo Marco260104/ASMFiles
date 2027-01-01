@@ -2,6 +2,7 @@
 option casemap:none
 extern SetWindowTextW:proc
 extern explorer_row_lookup:proc
+extern ascii_preview_read:proc
 
 
 .data
@@ -85,6 +86,14 @@ notify_changed:
     mov rcx,qword ptr [preview_hwnd]
     mov rdx,rax
     call SetWindowTextW
+    ; Keep basename as fallback for folders, binaries and unsupported bytes.
+    mov rcx,[rbp-32]
+    call ascii_preview_read
+    test rax,rax
+    jz notify_end
+    mov rcx,qword ptr [preview_hwnd]
+    mov rdx,rax
+    call SetWindowTextW
 notify_end:
     xor eax,eax
     add rsp,60h
@@ -92,4 +101,3 @@ notify_end:
     ret
 preview_notify ENDP
 END
-
