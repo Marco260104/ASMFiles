@@ -28,7 +28,7 @@ staticClass dw 'S','T','A','T','I','C',0
 editClass dw 'E','D','I','T',0
 listClass dw 'S','y','s','L','i','s','t','V','i','e','w','3','2',0
 sidebarText dw 'H','o','m','e',13,10,'F','a','v','o','r','i','t','e','s',13,10,'T','h','i','s',' ','P','C',13,10,'N','e','t','w','o','r','k',0
-previewText dw 'P','r','e','v','i','e','w',0
+previewText dw 'P','r','e','v','i','e','w',13,10,'S','e','l','e','c','t',' ','a','n',' ','i','t','e','m',0
 addressText dw 'A','d','d','r','e','s','s',0
 searchText dw 'B','u','s','e','a','r',0
 statusText dw '0',' ','i','t','e','m','s',0

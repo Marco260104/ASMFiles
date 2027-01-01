@@ -206,7 +206,7 @@ wnd_proc PROC
     xor eax, eax
     jmp wnd_done
 check_ctlcolor:
-    cmp edx, 134h                        ; WM_CTLCOLORBTN/STATIC/EDIT
+    cmp edx, 138h                        ; WM_CTLCOLORSTATIC
     jne check_context
     mov rcx, [rbp-24]                    ; child HDC
     mov edx, 00e8eceah                   ; light text
