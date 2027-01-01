@@ -14,10 +14,13 @@ pub struct FileIdentity {
 #[cfg(windows)]
 fn file_identity(path: &Path) -> FsResult<FileIdentity> {
     // Stable filesystem metadata fallback on stable Rust: volume (attributes) + creation timestamp.
+    // Include the path's stable hash because a child can share the parent's creation tick on NTFS.
     use std::os::windows::fs::MetadataExt;
     let metadata = fs::metadata(path).map_err(|e| FsError::from_io(path, e))?;
     let created = metadata.created().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos() as u64).unwrap_or(0);
-    Ok(FileIdentity { volume: metadata.file_attributes() as u64, file_index: created })
+    let mut path_hash = 0xcbf29ce484222325u64;
+    for byte in path.to_string_lossy().as_bytes() { path_hash = path_hash.wrapping_mul(0x100000001b3) ^ u64::from(*byte); }
+    Ok(FileIdentity { volume: metadata.file_attributes() as u64, file_index: created ^ path_hash })
 }
 
 #[cfg(unix)]

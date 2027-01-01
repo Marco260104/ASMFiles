@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "captured_at": "2027-01-01 America/Guayaquil",
+  "release_binary": "asmfiles/target/release/asmfiles.exe",
+  "release_bytes": 4042240,
+  "release_sha256": "29D1AD2960679D6959542D10E01709735E32E1FE83F5DCCC9B3212D80C9E43F7",
+  "portable_zip_bytes": 2044881,
+  "portable_zip_sha256": "997267C7595D4D39DDE962D1D2B9DC34880FAA94943F7D856D7F92801E65C449",
+  "pre_measurement": {"binary":"release", "docs_p50_us":263,"docs_p95_us":288,"src_p50_us":1749,"src_p95_us":2628,"rss_peak_working_set_bytes":8687616,"note":"F11/F12 final sample from f9-f12-benchmarks.json"},
+  "final_measurement": {"docs_p50_us":273,"docs_p95_us":298,"src_p50_us":1789,"src_p95_us":2376,"allocated_bytes_docs":114076,"allocations_docs":82,"allocated_bytes_src":155920,"allocations_src":566},
+  "rss_probe": {"N":5,"command":"Start-Process asmfiles.exe --bench ASMFiles/docs -PassThru; Get-Process WorkingSet64 poll every 1 ms","working_set_peaks_bytes":[2715648,2715648,3448832,3702784,3846144],"max_working_set_bytes":3846144},
+  "telemetry": {"cache_hit_ratio_api":"EntryCache::hit_ratio returns hit/(hit+miss) or null before first lookup","counter_api":"metrics::event_counters","cli":"asmfiles.exe --metrics","recorded_counts_after_isolated_cli_run":{"worker_events":0,"fs_traversals":0,"gui_frames":0,"gui_frame_total_us":0,"gui_frame_last_us":0,"gui_frame_max_us":0}},
+  "not_captured": ["OS syscall count (requires ETW/WinDbg instrumentation)", "GUI frame p50/p95 from a real executed GUI session", "A cache workload report; hit ratio API is instrumented but no live GUI search session was available in this run"]
+}

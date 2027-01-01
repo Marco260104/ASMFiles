@@ -57,15 +57,19 @@ fn worker_loop(requests: Receiver<UiRequest>, events: Sender<UiEvent>) {
     while let Ok(request) = requests.recv() {
         let event = match request {
             UiRequest::List { path, request_id } => {
+                crate::metrics::record_fs_traversal();
                 let result = Reader::default().collect(&path, &CancellationToken::new());
+                crate::metrics::record_worker_event();
                 UiEvent::Listed { path, request_id, result }
             }
             UiRequest::Preview { path, request_id } => {
                 let result = Previewer.inspect(&path, 64 * 1024);
+                crate::metrics::record_worker_event();
                 UiEvent::Previewed { path, request_id, result }
             }
             UiRequest::Search { root, query, options, cancel, request_id } => {
                 let result = crate::search::search(&root, &query, &options, &cancel);
+                crate::metrics::record_worker_event();
                 UiEvent::Found { request_id, result }
             }
             UiRequest::Mutate { operation } => {
@@ -76,6 +80,7 @@ fn worker_loop(requests: Receiver<UiRequest>, events: Sender<UiEvent>) {
                     MutationRequest::Duplicate { source, destination } => ("duplicate", Mutator::duplicate(&source, &destination).map(|_| destination)),
                     MutationRequest::Trash { source, trash_dir } => ("trash", Mutator::trash(&source, &trash_dir)),
                 };
+                crate::metrics::record_worker_event();
                 UiEvent::Mutated { operation: name, result }
             }
         };
