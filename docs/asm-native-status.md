@@ -1,0 +1,59 @@
+# ASM Native v1 — honest prototype status
+
+## Toolchain
+
+The MSVC BuildTools and Windows SDK compilers were found outside the current shell PATH:
+
+- `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\ml64.exe` (ML64 14.44.35230.0)
+- same directory `link.exe` (Linker 14.44.35230.0) and `cl.exe`
+- `C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\rc.exe`
+- NASM, FASM and llvm-rc were not on PATH; the build uses ML64 + LINK + RC with absolute paths.
+
+The build uses `tools\build-native.ps1`; no Rust compiler, Cargo crate or Rust source is present in this orphan branch.
+
+## Prototype scope
+
+This branch is an **assembly prototype and build/QA scaffold, not a finished GUI explorer**. It proves that a x86-64 ML64 assembly executable can be assembled and linked with Win32/GDI/ComCtl32/DWM imports and an embedded CommonControls manifest. The current `main.asm` creates a dark-mode Win32 top window and message loop, but its startup does not yet initialize a complete WndProc UI; startup observed the fallback `Win32 startup failed` dialog. Sidebar, ListView, preview, native dialogs and TrackPopupMenu are module scaffolding/hooks and require further implementation and manual verification. Do not claim a completed visual explorer or zero-defect native delivery from this branch.
+
+## Modules and design
+
+- `src/main.asm`: x64 entry point, WNDCLASSEXW registration, DWM dark-mode attribute, message loop and WndProc scaffold.
+- `src/theme_gdi.asm`: own dark COLORREF constants, GDI brush/font constructors.
+- `src/fs_enum.asm`: bounded `FindFirstFileW`/`FindNextFileW`/`FindClose` and file-attributes helpers.
+- `src/file_ops.asm`: Win32 create/write/copy/move/delete primitives with explicit error codes.
+- `src/preview.asm`: bounded preview header read and PDF prefix inspection.
+- `src/mem_guard.asm`: QA/runtime allocation counter wrapper around `HeapAlloc`/`HeapFree` with live-block and double-free counters. It is not a static borrow checker.
+- `src/app.asm`: linked ABI marker module.
+- `tests/native_harness.asm`: native harness marker; byte gate includes product `src` and `tests` roots.
+- `src/app.rc` + `src/manifest.xml`: VersionInfo, RT_MANIFEST, CommonControls v6 dependency and PerMonitorV2 DPI manifest.
+
+## Source-byte audit and PE gate
+
+`tools\verify-native.ps1` uses active product `src` + `tests` files, excludes `tools`, `.git`, `build`, `dist`, parses the PE machine/sections and rejects RWX sections. Latest measured result:
+
+- ASM bytes: **15,421**
+- Rust bytes: **0**
+- product source bytes: **17,102**
+- ASM ratio: **90.17%**
+- PE: AMD64, sections `.text,.rdata,.data,.rsrc`, **0 RWX sections**
+- prototype artifact: `dist\asmfiles-native.exe`, **7,680 bytes**
+
+The ratio gate assumes `src` + `tests` are active product source roots and `tools` are non-shipped build scripts. Without this inclusion rule, earlier `src`-only audit was 88.74%; this limitation is documented rather than hidden.
+
+## Memory observations
+
+The prototype executable was started briefly and measured with `Get-Process`:
+
+- Running overhead observed: WorkingSet64 ≈ 11.68 MB, PrivateMemorySize64 ≈ 1.72 MB, handles 127 during the startup-failure dialog.
+- `Get-Process.Modules` showed `dwmapi.dll`; no `nvoglv64.dll` or `OPENGL32.dll` appeared in the short probe.
+- This is a prototype startup-failure footprint, **not** a functional GUI explorer footprint. Repetition N>=4 over a true functioning folder/preview session remains required.
+
+## Quarantine
+
+Reference PDFs are read-only and untouched. Before-build hashes observed:
+
+- `agner-instruction-tables.pdf`: `6B9B58D1177884F9DCB5B88FBB4AC43135565A4295E76101464D1A5D286FE25A`
+- `agner-optimizing-assembly.pdf`: `7D91F65300CB2D149FC972546D69E4FCBDCCCE6DB15127FDC3466E04313F173E`
+- `sysv-amd64-abi.pdf`: `C85AC35E24BFB6FCB98518B4F036EE1DB2154488FC475916FDA5BE1BDEC354E3`
+
+The Rust branch's logical quarantine manifest is historical context; this orphan branch has no `.rs` or Rust tree and no relative `docs/asm-ref` directory.
