@@ -15,6 +15,8 @@ pub mod keymap;
 pub mod ui;
 pub mod metrics;
 pub mod identity;
+pub mod bridge;
+pub mod gui;
 
 pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewInspector, PreviewKind, Previewer};
 pub use error::{FsError, FsResult};
@@ -28,3 +30,4 @@ pub use preview::{Preview, hex_dump};
 pub use navigation::{ExplorerState, Tab, breadcrumb_label};
 pub use keymap::{Command, COMMANDS, filter as filter_commands, shortcut};
 pub use ui::{Dialog, UiModel, ViewMode};
+pub use bridge::{HeadlessBus, MutationRequest, UiEvent, UiRequest, Worker};
