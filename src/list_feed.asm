@@ -28,6 +28,10 @@ listWindow qword 0
 statusWindow qword 0
 countTotal qword 0
 lvItem dw 44 dup(0)
+; Snapshot records are 128 WCHAR (256 bytes) each; 256 slots at most.
+rowCache dw 32768 dup(0)
+cacheCount qword 0
+slotPtr qword 0
 
 .code
 textCopy PROC
@@ -83,6 +87,7 @@ explorer_feed_directory PROC
     mov qword ptr [listWindow],rcx
     mov qword ptr [statusWindow],rdx
     mov qword ptr [countTotal],0
+    mov qword ptr [cacheCount],0
     xor ecx,ecx
     lea rdx,modulePath
     mov r8d,512
@@ -137,6 +142,30 @@ kind_ready:
     mov rdx,r8
     mov r8d,16
     call textCopy
+    ; Store selected-row metadata in a bounded native module-owned snapshot.
+    ; Entries are fixed 128 WCHAR; rowCache holds 256 records, each 256 bytes.
+    mov rax,qword ptr [countTotal]
+    cmp rax,256
+    jae skip_snapshot
+    shl rax,8
+    lea r9,rowCache
+    add r9,rax
+    mov qword ptr [slotPtr],r9
+    ; Destination is a bounded NUL-terminated local row name snapshot.
+    mov rcx,r9
+    lea rdx,rowBuffer
+    mov r8d,116
+    call textCopy
+    ; Record size/attributes without using file data or clearing the ListView.
+    mov rcx,qword ptr [slotPtr]
+    mov rax,qword ptr [findBuffer+32]
+    mov qword ptr [rcx+248],rax
+    mov eax,dword ptr [findBuffer]
+    mov dword ptr [rcx+232],eax
+    mov rax,qword ptr [countTotal]
+    inc rax
+    mov qword ptr [cacheCount],rax
+skip_snapshot:
     ; LVITEMW: mask, iItem, iSubItem, state, stateMask, pszText, cchTextMax.
     mov dword ptr [lvItem],LVIF_TEXT
     mov rax,qword ptr [countTotal]
@@ -152,6 +181,7 @@ kind_ready:
     call SendMessageW
     ; Native list state stays valid across these same-thread W notifications.
     inc qword ptr [countTotal]
+    ; Keep cacheCount as the snapshot count even after the list reaches a cap.
     cmp qword ptr [countTotal],LIMIT_ROWS
     jae close_find
 advance_find:
@@ -171,7 +201,41 @@ scan_finish:
     pop rbp
     ret
 explorer_feed_directory ENDP
+PUBLIC explorer_root_getter
+explorer_root_getter PROC
+    ; Return pointer to module-local folder path (empty if no scan completed).
+    lea rax,modulePath
+    ret
+explorer_root_getter ENDP
+
+PUBLIC explorer_row_lookup
+explorer_row_lookup PROC
+    ; rcx=zero-based row. Returns a stable cache pointer, or zero when out of range.
+    push rbp
+    mov rbp,rsp
+    sub rsp,30h
+    mov [rbp-8],rcx
+    cmp rcx,256
+    jae lookup_none
+    mov rax,qword ptr [cacheCount]
+    cmp rcx,rax
+    jae lookup_none
+    mov rax,rcx
+    shl rax,8
+    lea rdx,rowCache
+    add rax,rdx
+    jmp lookup_done
+lookup_none:
+    xor eax,eax
+lookup_done:
+    add rsp,30h
+    pop rbp
+    ret
+explorer_row_lookup ENDP
 END
+
+
+
 
 
 

@@ -1,21 +1,14 @@
 ; ASMFiles Native x64: read-only preview updates triggered by native ListView selection.
 option casemap:none
-extern GetDlgItem:proc
-extern SendMessageW:proc
 extern SetWindowTextW:proc
+extern explorer_row_lookup:proc
 
-WM_SETTEXT equ 0Ch
-LVM_GETNEXTITEM equ 100Ch
-LVNI_SELECTED equ 2
-ID_LIST equ 0E002h
-ID_PREVIEW equ 0E003h
 
 .data
 preview_hwnd qword 0
 select_hint dw 'P','r','e','v','i','e','w',0
 selected_message dw 'S','e','l','e','c','t','e','d',' ',0
 number_buffer dw 32 dup(0)
-
 .code
 PUBLIC preview_configure
 preview_configure PROC
@@ -81,15 +74,16 @@ notify_changed:
     cmp r8d,-1
     je notify_end
     mov qword ptr [rbp-24],r8
-    ; One-based row position confirms native selection. This is not file
-    ; content preview; LVM_GETITEMTEXTW requires the owner thread buffer.
-    mov ecx,dword ptr [rbp-24]
-    inc ecx
-    lea rdx,number_buffer
-    call decimal16
-    mov rax,qword ptr [preview_hwnd]
-    mov rcx,rax
-    lea rdx,[number_buffer]
+    ; Native list notifications are same-thread. Read the bounded cache entry
+    ; rather than sending ListView item-text pointers across threads.
+    mov rcx,qword ptr [rbp-24]
+    call explorer_row_lookup
+    test rax,rax
+    jz notify_end
+    mov [rbp-32],rax             ; row snapshot (128 WCHAR recorder)
+    ; Display the selected basename from the bounded directory snapshot.
+    mov rcx,qword ptr [preview_hwnd]
+    mov rdx,rax
     call SetWindowTextW
 notify_end:
     xor eax,eax
@@ -98,11 +92,4 @@ notify_end:
     ret
 preview_notify ENDP
 END
-
-
-
-
-
-
-
 
