@@ -23,6 +23,22 @@ fn detects_corrupt_pdf_and_html_without_panicking() {
 }
 
 #[test]
+fn truncated_pdf_and_binary_malformed_preview_are_reported_without_panic() {
+    let root = root("truncated");
+    let truncated = root.join("truncated.pdf");
+    let short = root.join("short.pdf");
+    let html = root.join("fake.txt");
+    fs::write(&truncated, b"%PDF-1.5\n1 0 obj without eof").expect("truncated");
+    fs::write(&short, b"%PDF-").expect("short");
+    fs::write(&html, b"<!DOCTYPE html><html>").expect("html");
+    let inspector = Previewer;
+    assert_eq!(inspector.inspect(&truncated, 64).expect("inspect").kind, PreviewKind::CorruptPdf);
+    assert_eq!(inspector.inspect(&short, 64).expect("inspect").kind, PreviewKind::CorruptPdf);
+    assert_eq!(inspector.inspect(&html, 64).expect("inspect").kind, PreviewKind::Binary);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn pdf_header_and_tail_are_bounded() {
     let root = root("pdf");
     let pdf = root.join("doc.pdf");

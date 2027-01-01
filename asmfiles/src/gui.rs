@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use eframe::egui;
 use egui::{CentralPanel, Context, SidePanel, TopBottomPanel};
 
-use crate::bridge::{HeadlessBus, UiEvent, UiRequest};
+use crate::bridge::{HeadlessBus, MutationRequest, UiEvent, UiRequest};
 use crate::keymap::Command;
 use crate::{Dialog, Entry, UiModel, ViewMode};
 
@@ -15,11 +15,12 @@ pub struct ExplorerApp {
     status: String,
     search_query: String,
     preview: Option<crate::Preview>,
+    action_name: String,
 }
 
 impl ExplorerApp {
     pub fn new(path: PathBuf) -> Self {
-        let mut app = Self { model: UiModel::new(path.clone()), entries: Vec::new(), bus: HeadlessBus::new(), request_id: 0, status: String::from("ready"), search_query: String::new(), preview: None };
+        let mut app = Self { model: UiModel::new(path.clone()), entries: Vec::new(), bus: HeadlessBus::new(), request_id: 0, status: String::from("ready"), search_query: String::new(), preview: None, action_name: String::new() };
         let id = app.next_id();
         app.request(UiRequest::List { path, request_id: id });
         app
@@ -72,6 +73,62 @@ impl ExplorerApp {
             Command::Copy | Command::Move | Command::Duplicate | Command::Rename | Command::Trash => self.model.dialog = Dialog::ConfirmTrash,
         }
     }
+
+    fn show_dialog(&mut self, ctx: &Context) {
+        if self.model.dialog == Dialog::None { return; }
+        egui::Window::new("Action").show(ctx, |ui| {
+            if self.model.dialog == Dialog::Search {
+                ui.label("Recursive search term");
+                ui.add(egui::TextEdit::singleline(&mut self.search_query).hint_text("name"));
+                if ui.button("Run").clicked() {
+                    let root = self.model.state.active_tab().path.clone();
+                    let query = self.search_query.clone();
+                    let request_id = self.next_id();
+                    self.request(UiRequest::Search { root, query, options: crate::SearchOptions::default(), cancel: crate::CancellationToken::new(), request_id });
+                    self.model.dialog = Dialog::None;
+                }
+                return;
+            }
+            ui.label("Name for create/rename; destination for copy/move/duplicate");
+            ui.add(egui::TextEdit::singleline(&mut self.action_name).hint_text("name.txt"));
+            if ui.button("Create file").clicked() && !self.action_name.is_empty() {
+                self.request(UiRequest::Mutate { operation: MutationRequest::CreateFile { parent: self.model.state.active_tab().path.clone(), name: self.action_name.clone(), bytes: Vec::new() } });
+                self.model.dialog = Dialog::None;
+            }
+            if ui.button("Create folder").clicked() && !self.action_name.is_empty() {
+                self.request(UiRequest::Mutate { operation: MutationRequest::CreateDir { parent: self.model.state.active_tab().path.clone(), name: self.action_name.clone() } });
+                self.model.dialog = Dialog::None;
+            }
+            let selected = self.model.selected.and_then(|index| self.entries.get(index)).cloned();
+            if ui.button("Rename selected").clicked() && !self.action_name.is_empty() && selected.is_some() {
+                let entry = selected.clone();
+                if let Some(entry) = entry {
+                    let mut destination = entry.path.clone();
+                    destination.set_file_name(&self.action_name);
+                    self.request(UiRequest::Mutate { operation: MutationRequest::Rename { source: entry.path.clone(), destination } });
+                    self.model.dialog = Dialog::None;
+                }
+            }
+            if ui.button("Duplicate selected").clicked() && !self.action_name.is_empty() && selected.is_some() {
+                let entry = selected.clone();
+                if let Some(entry) = entry {
+                    let mut destination = self.model.state.active_tab().path.clone();
+                    destination.push(&self.action_name);
+                    self.request(UiRequest::Mutate { operation: MutationRequest::Duplicate { source: entry.path.clone(), destination } });
+                    self.model.dialog = Dialog::None;
+                }
+            }
+            if ui.button("Confirm trash selected").clicked() && selected.is_some() {
+                let entry = selected.clone();
+                if let Some(entry) = entry {
+                    let trash_dir = self.model.state.active_tab().path.join(".trash");
+                    self.request(UiRequest::Mutate { operation: MutationRequest::Trash { source: entry.path.clone(), trash_dir } });
+                    self.model.dialog = Dialog::None;
+                }
+            }
+            if ui.button("Close").clicked() { self.model.dialog = Dialog::None; }
+        });
+    }
 }
 
 impl eframe::App for ExplorerApp {
@@ -86,6 +143,8 @@ impl eframe::App for ExplorerApp {
                 if ui.button("Refresh").clicked() { self.apply_command(Command::Refresh); }
                 if ui.button("Search").clicked() { self.apply_command(Command::Search); }
                 if ui.button("Split").clicked() { self.apply_command(Command::ToggleSplit); }
+                if ui.button("New").clicked() { self.apply_command(Command::CommandPalette); }
+                if ui.button("Actions").clicked() { self.model.dialog = Dialog::Rename; }
                 ui.label(&self.status);
             });
         });
@@ -124,5 +183,7 @@ impl eframe::App for ExplorerApp {
                 ui.label(format!("{}  {}", entry.name, entry.size));
             }
         });
+        self.show_dialog(ctx);
     }
 }
+
