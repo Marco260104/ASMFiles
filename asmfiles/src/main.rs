@@ -18,7 +18,9 @@ fn main() -> ExitCode {
         }
         Some("--gui") => {
             let path = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| ".".to_owned())));
-            match eframe::run_native("ASMFiles Explorer", eframe::NativeOptions::default(), Box::new(move |_cc| Ok(Box::new(asmfiles::gui::ExplorerApp::new(path))))) {
+            let mut native_options = eframe::NativeOptions::default();
+            native_options.viewport = native_options.viewport.with_inner_size(eframe::egui::vec2(1180.0, 760.0)).with_min_inner_size(eframe::egui::vec2(900.0, 560.0));
+            match eframe::run_native("ASMFiles Explorer", native_options, Box::new(move |_cc| Ok(Box::new(asmfiles::gui::ExplorerApp::new(path))))) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(error) => { eprintln!("GUI startup failed: {error}"); ExitCode::from(1) }
             }

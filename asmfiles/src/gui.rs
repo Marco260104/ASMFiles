@@ -26,10 +26,15 @@ pub struct ExplorerApp {
 
 impl ExplorerApp {
     pub fn new(path: PathBuf) -> Self {
-        let mut app = Self { model: UiModel::new(path.clone()), entries: Vec::new(), bus: HeadlessBus::new(), request_id: 0, status: String::from("Ready"), search_query: String::new(), preview: None, action_name: String::new(), last_frame: std::time::Instant::now(), show_sidebar: true, status_tone: TEXT_SECONDARY };
+        let bus = HeadlessBus::new();
+        let mut app = Self { model: UiModel::new(path.clone()), entries: Vec::new(), bus, request_id: 0, status: String::from("Ready"), search_query: String::new(), preview: None, action_name: String::new(), last_frame: std::time::Instant::now(), show_sidebar: true, status_tone: TEXT_SECONDARY };
         let request_id = app.next_id();
         app.request(UiRequest::List { path, request_id });
         app
+    }
+
+    fn install_wake_context(&mut self, ctx: Context) {
+        self.bus.worker.install_waker(move || ctx.request_repaint());
     }
 
     fn next_id(&mut self) -> u64 { self.request_id += 1; self.request_id }
@@ -55,10 +60,12 @@ impl ExplorerApp {
                     }
                     Err(error) => self.set_status(error.to_string(), DANGER),
                 },
-                UiEvent::Previewed { result, .. } => match result {
+                UiEvent::Previewed { path, result, .. } => match result {
                     Ok(preview) => {
-                        self.preview = Some(preview);
-                        self.set_status("Preview refreshed", SUCCESS);
+                        if self.model.selected.and_then(|index| self.entries.get(index)).is_some_and(|entry| entry.path == path) {
+                            self.preview = Some(preview);
+                            self.set_status("Preview refreshed", SUCCESS);
+                        }
                     }
                     Err(error) => self.set_status(error.to_string(), DANGER),
                 },
@@ -146,8 +153,9 @@ impl ExplorerApp {
             EntryKind::Other => ("•", TEXT_TERTIARY),
             EntryKind::File => match entry.extension.as_deref() {
                 Some("pdf") => ("P", DANGER),
-                Some("rs" | "py" | "js" | "ts" | "json" | "toml") => ("‹›", ACCENT),
-                _ => ("·", TEXT_FILE),
+                Some("png" | "jpg" | "jpeg" | "gif" | "webp") => ("▧", ACCENT),
+                Some("rs" | "py" | "js" | "ts" | "json" | "toml" | "c" | "h") => ("{}", ACCENT),
+                _ => ("▤", TEXT_FILE),
             },
         }
     }
@@ -219,17 +227,38 @@ impl ExplorerApp {
             ui.add_space(14.0);
             ui.label(RichText::new("FILES").size(11.0).strong().color(TEXT_TERTIARY));
             ui.add_space(4.0);
-            for (index, entry) in self.entries.iter().enumerate() {
-                let (glyph, color) = Self::entry_kind_label(entry);
+            for (index, entry) in self.entries.clone().iter().enumerate() {
+                let (glyph, _color) = Self::entry_kind_label(entry);
                 let selected = self.model.selected == Some(index);
                 let text = format!("{glyph}   {}", entry.name);
                 let label = RichText::new(text).color(if selected { Color32::WHITE } else { TEXT_SECONDARY });
-                let response = ui.add_sized([ui.available_width(), ROW_HEIGHT], egui::Button::new(label).fill(if selected { SELECTION } else { Color32::TRANSPARENT }).stroke(Stroke::new(1.0_f32, if selected { ACCENT_STRONG } else { Color32::TRANSPARENT })));
+                let response = ui.add_sized([ui.available_width(), ROW_HEIGHT], egui::Button::new(label).fill(if selected { SELECTION } else if entry.kind == EntryKind::Directory && entry.name.starts_with('.') { SURFACE } else { Color32::TRANSPARENT }).stroke(Stroke::new(1.0_f32, if selected { ACCENT_STRONG } else { Color32::TRANSPARENT }))).on_hover_text(format!("{} - {}", entry.name, Self::entry_kind_name(entry)));
+                if response.double_clicked() && entry.kind == EntryKind::Directory { opened = Some(entry.path.clone()); }
                 if response.clicked() {
+                    if entry.kind != EntryKind::Directory { let request_id = self.next_id(); let path = entry.path.clone(); self.request(UiRequest::Preview { path, request_id }); }
                     self.model.selected = Some(index);
-                    if entry.kind == EntryKind::Directory { opened = Some(entry.path.clone()); }
                 }
-                let _ = color;
+                let mut menu_action = None;
+                response.context_menu(|ui| {
+                    ui.label(RichText::new(&entry.name).strong().color(TEXT_SECONDARY));
+                    ui.separator();
+                    if ui.button("Preview").clicked() { menu_action = Some("preview"); ui.close(); }
+                    if ui.button("Open folder").clicked() { menu_action = Some("open"); ui.close(); }
+                    if ui.button("Rename / actions...").clicked() { menu_action = Some("rename"); ui.close(); }
+                    if ui.button("Duplicate").clicked() { menu_action = Some("duplicate"); ui.close(); }
+                    if ui.button(RichText::new("Move to trash").color(DANGER)).clicked() { menu_action = Some("trash"); ui.close(); }
+                });
+                if let Some(action) = menu_action {
+                    self.model.selected = Some(index);
+                    match action {
+                        "preview" => { let request_id = self.next_id(); let path = entry.path.clone(); self.request(UiRequest::Preview { path, request_id }); }
+                        "open" => { opened = Some(entry.path.clone()); }
+                        "rename" => { self.model.dialog = Dialog::Rename; self.action_name = entry.name.clone(); }
+                        "duplicate" => { let mut destination = self.model.state.active_tab().path.clone(); destination.push(format!("{}.copy", entry.name)); self.request(UiRequest::Mutate { operation: MutationRequest::Duplicate { source: entry.path.clone(), destination } }); }
+                        "trash" => { let trash_dir = self.model.state.active_tab().path.join(".trash"); self.request(UiRequest::Mutate { operation: MutationRequest::Trash { source: entry.path.clone(), trash_dir } }); }
+                        _ => {}
+                    }
+                }
             }
             if self.entries.is_empty() {
                 ui.add_space(14.0);
@@ -395,6 +424,7 @@ impl eframe::App for ExplorerApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         if !ctx.memory(|memory| memory.data.get_temp::<bool>(egui::Id::new("asmfiles-theme-ready")).unwrap_or(false)) {
             theme::install(ctx);
+            self.install_wake_context(ctx.clone());
             ctx.memory_mut(|memory| memory.data.insert_temp(egui::Id::new("asmfiles-theme-ready"), true));
         }
         let now = std::time::Instant::now();
@@ -403,7 +433,7 @@ impl eframe::App for ExplorerApp {
         crate::metrics::record_gui_frame(frame_elapsed);
         if ctx.input(|input| input.key_pressed(egui::Key::Escape)) { self.model.dialog = Dialog::None; }
         self.drain_events();
-        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        if self.model.dialog != Dialog::None { ctx.request_repaint_after(std::time::Duration::from_millis(250)); }
         self.header(ctx);
         self.sidebar(ctx);
         self.preview_pane(ctx);
