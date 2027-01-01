@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, mpsc::{self, Receiver, Sender}};
 use std::thread;
 
 use crate::{CancellationToken, Entry, FsError, FsResult, Mutator, Preview, Previewer, Reader, SearchOptions};
@@ -31,17 +31,28 @@ pub enum UiEvent {
     Failed(String),
 }
 
+type WakeCallback = Arc<dyn Fn() + Send + Sync>;
+type SharedWake = Arc<std::sync::Mutex<Option<WakeCallback>>>;
+
 pub struct Worker {
     requests: Sender<UiRequest>,
     events: Receiver<UiEvent>,
+    wake: SharedWake,
 }
 
 impl Worker {
     pub fn spawn() -> Self {
         let (request_tx, request_rx) = mpsc::channel::<UiRequest>();
         let (event_tx, event_rx) = mpsc::channel::<UiEvent>();
-        thread::Builder::new().name("asmfiles-io".to_owned()).spawn(move || worker_loop(request_rx, event_tx)).expect("spawn io worker");
-        Self { requests: request_tx, events: event_rx }
+        let waker: SharedWake = Arc::new(std::sync::Mutex::new(None));
+        let worker_waker = Arc::clone(&waker);
+        thread::Builder::new().name("asmfiles-io".to_owned()).spawn(move || worker_loop(request_rx, event_tx, worker_waker)).expect("spawn io worker");
+        Self { requests: request_tx, events: event_rx, wake: waker }
+    }
+
+    /// Installs an event-driven wake callback so the render loop need not poll.
+    pub fn install_waker(&self, waker: impl Fn() + Send + Sync + 'static) {
+        if let Ok(mut guard) = self.wake.lock() { *guard = Some(Arc::new(waker)); }
     }
 
     pub fn send(&self, request: UiRequest) -> bool {
@@ -53,7 +64,7 @@ impl Worker {
     }
 }
 
-fn worker_loop(requests: Receiver<UiRequest>, events: Sender<UiEvent>) {
+fn worker_loop(requests: Receiver<UiRequest>, events: Sender<UiEvent>, wake: SharedWake) {
     while let Ok(request) = requests.recv() {
         let event = match request {
             UiRequest::List { path, request_id } => {
@@ -85,6 +96,7 @@ fn worker_loop(requests: Receiver<UiRequest>, events: Sender<UiEvent>) {
             }
         };
         if events.send(event).is_err() { break; }
+        if let Some(callback) = wake.lock().ok().and_then(|guard| guard.clone()) { callback(); }
     }
 }
 
