@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::Path;
+use std::collections::HashSet;
 
 use crate::{CancellationToken, Entry, FsError, FsResult, PathGuard, Reader};
 
@@ -22,8 +23,13 @@ pub fn search(root: &Path, query: &str, options: &SearchOptions, cancel: &Cancel
     let mut matches = Vec::new();
     let mut visited = 0usize;
     let mut stack = vec![(root.to_path_buf(), 0usize)];
+    let mut seen = HashSet::new();
     while let Some((directory, depth)) = stack.pop() {
         cancel.check()?;
+        if let Ok(icon) = crate::identity::identity_of(&directory) {
+            if seen.contains(&icon) { continue; }
+            seen.insert(icon);
+        }
         for entry in reader.collect(&directory, cancel)? {
             visited += 1;
             if visited > options.max_entries {

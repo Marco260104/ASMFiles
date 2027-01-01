@@ -32,6 +32,7 @@ struct Inner {
 struct Slot {
     entries: Vec<Entry>,
     inserted: Instant,
+    snapshot: Option<crate::identity::DirectorySnapshot>,
 }
 
 impl EntryCache {
@@ -47,7 +48,22 @@ impl EntryCache {
             inner.stats.misses += 1;
             return None;
         }
+        let stale = inner.values.get(path).is_some_and(|slot| slot.snapshot.as_ref().is_some_and(|old| crate::identity::snapshot(path).is_ok_and(|fresh| fresh != *old)));
+        if stale {
+            inner.values.remove(path);
+            inner.order.retain(|item| item != path);
+            inner.stats.misses += 1;
+            return None;
+        }
         if inner.values.contains_key(path) {
+            // The directory's OS metadata is the freshness predicate; invalidate before marking a hit.
+            let fresh = inner.values.get(path).and_then(|slot| slot.snapshot.as_ref()).is_none_or(|old| crate::identity::snapshot(path).is_ok_and(|current| current == *old));
+            if !fresh {
+                inner.values.remove(path);
+                inner.order.retain(|item| item != path);
+                inner.stats.misses += 1;
+                return None;
+            }
             inner.stats.hits += 1;
             let value = inner.values.get(path).map(|slot| slot.entries.clone()).unwrap_or_default();
             inner.order.retain(|item| item != path);
@@ -64,7 +80,8 @@ impl EntryCache {
             inner.order.retain(|item| item != &path);
         }
         inner.order.push_back(path.clone());
-        inner.values.insert(path, Slot { entries, inserted: Instant::now() });
+        let snapshot = crate::identity::snapshot(&path).ok();
+        inner.values.insert(path, Slot { entries, inserted: Instant::now(), snapshot });
         while inner.values.len() > self.capacity {
             if let Some(oldest) = inner.order.pop_front() {
                 inner.values.remove(&oldest);
