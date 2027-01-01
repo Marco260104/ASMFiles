@@ -88,6 +88,11 @@ explorer_feed_directory PROC
     mov qword ptr [statusWindow],rdx
     mov qword ptr [countTotal],0
     mov qword ptr [cacheCount],0
+    mov rcx,qword ptr [listWindow]
+    mov edx,LVM_DELETEALLITEMS
+    xor r8d,r8d
+    xor r9d,r9d
+    call SendMessageW
     xor ecx,ecx
     lea rdx,modulePath
     mov r8d,512
@@ -195,7 +200,7 @@ close_find:
     call FindClose
 scan_finish:
     mov rcx,qword ptr [statusWindow]
-    lea rdx,statusLiteral
+    lea rdx,modulePath
     call SetWindowTextW
     add rsp,0A0h
     pop rbp

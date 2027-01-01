@@ -34,3 +34,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - Added tools/core-check.ps1, which assembles tests/core_contract_entry.asm together with src/compiler.asm and src/mem_guard.asm, links a build-local x64 contract binary and reports non-zero failures. Run: powershell -NoProfile -File tools/core-check.ps1 -Root . (or pwsh). It passes with exit 0 here. This is a standalone core contract, not the GUI compiler or a formal verifier; the product does not ship this test entry.
 - Another scratch-only header color check (WM_CTLCOLORHEAD) did not visibly change the title strip; all such changes were reverted. Product remains at the verified four-row name-preview stage. The title strip visibility problem remains open.
+
+### Round 21 clean report rows and folder status
+
+- Fixed directory refresh hygiene: before enumeration send LVM_DELETEALLITEMS, so the initial placeholder row no longer leaks into the visible report. Verified fresh runs show three real entries asmfiles-native.exe, compiler-warnings.txt and native-portable (no fourth sidebar placeholder). Status now shows the actual module directory path instead of the fixed Local folder text.
+- Tried Enter/double-click folder navigation with deferred WM_APP refresh, then removed it entirely: it did not pass native interaction checks. Current UI still lists only its executable directory, cannot open folders, and no longer claims a fake fourth row. New verified clean build: 81920 bytes SHA-256 84CB6C7E3E3A2D7C233C2E7DA074A0E842FA009417617F5620463280D553539D; ASM active 95.87%, zero Rust/RWX. N=4: handles144, private ~1832KB, working ~12.73MB. Core contract still passes.
