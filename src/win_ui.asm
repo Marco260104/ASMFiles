@@ -1,6 +1,7 @@
 ; Win32 native explorer controls and dark chrome.
 option casemap:none
 extern GetModuleHandleW:proc
+extern InitCommonControlsEx:proc
 extern CreateWindowExW:proc
 extern ShowWindow:proc
 extern MoveWindow:proc
@@ -12,6 +13,7 @@ extern CreateSolidBrush:proc
 extern CreateFontW:proc
 extern DeleteObject:proc
 extern GetClientRect:proc
+extern GetStockObject:proc
 
 WM_SETFONT equ 48
 WS_CHILD equ 40000000h
@@ -81,6 +83,11 @@ win_ui_init PROC
     add rsp,50h
     mov rdx,[rbp-16]
     mov [rdx],rax
+    mov dword ptr [rbp-64],8
+    mov dword ptr [rbp-60],1
+    lea rcx,[rbp-64]
+    call InitCommonControlsEx
+    
     ; central listview
     xor ecx,ecx
     lea rdx,[listClass]
@@ -101,8 +108,36 @@ win_ui_init PROC
     mov qword ptr [rsp+50h],rax
     call CreateWindowExW
     add rsp,50h
+    mov [rbp-40],rax
     mov rdx,[rbp-24]
     mov [rdx],rax
+    ; ListView reports are configured in classic mode after creation.
+    mov rcx,rax
+    mov edx,4132
+    xor r8d,r8d
+    mov r9d,00F1E9E4h
+    call SendMessageW
+    mov rcx,[rbp-40]
+    mov edx,4097
+    xor r8d,r8d
+    mov r9d,001F1514h
+    call SendMessageW
+    mov rcx,[rbp-40]
+    mov edx,4150
+    mov r8d,10020h
+    mov r9d,10020h
+    call SendMessageW
+    mov ecx,17
+    call GetStockObject
+    mov qword ptr [fontBody],rax
+    mov r8,rax
+    test r8,r8
+    jz no_font
+    mov rcx,[rbp-40]
+    mov edx,WM_SETFONT
+    mov r9d,1
+    call SendMessageW
+no_font:
     ; preview panel
     xor ecx,ecx
     lea rdx,[staticClass]
@@ -148,5 +183,15 @@ win_ui_init PROC
     ret
 win_ui_init ENDP
 END
+
+
+
+
+
+
+
+
+
+
 
 

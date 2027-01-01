@@ -1,5 +1,6 @@
 option casemap:none
 extern GetModuleHandleW:proc
+extern CreateSolidBrush:proc
 extern LoadCursorW:proc
 extern RegisterClassExW:proc
 extern CreateWindowExW:proc
@@ -11,6 +12,7 @@ extern GetLastError:proc
 extern GetMessageW:proc
 extern TranslateMessage:proc
 extern DispatchMessageW:proc
+extern win_ui_init:proc
 .data
 className dw 'A','S','M','F','i','l','e','s','N','a','t','i','v','e','W','i','n','d','o','w',0
 windowTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
@@ -41,6 +43,10 @@ mainCRTStartup PROC
     mov qword ptr [windowClass+40],rax
     lea rax,className
     mov qword ptr [windowClass+64],rax
+    mov ecx,00241c18h
+    call CreateSolidBrush
+    mov [rbp-24],rax
+    mov qword ptr [windowClass+48],rax
     lea rcx,windowClass
     call RegisterClassExW
     test rax,rax
@@ -65,8 +71,15 @@ mainCRTStartup PROC
     test rax,rax
     jz failcreate
     mov rcx,rax
+    mov [rbp-24],rax
+    mov rcx,rax
     mov edx,1
     call ShowWindow
+    mov rcx,[rbp-24]
+    lea rdx,[rbp-32]
+    lea r8,[rbp-40]
+    lea r9,[rbp-48]
+    call win_ui_init
     lea rdi,[rbp-70h]
 loop_here:
     mov rcx,rdi
@@ -93,5 +106,7 @@ done:
     call ExitProcess
 mainCRTStartup ENDP
 END
+
+
 
 
