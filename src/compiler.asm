@@ -29,18 +29,17 @@ compiler_loop:
     mov rcx, [rax+r8*8]
     test rcx, rcx
     jz compiler_done
-    mov ax, word ptr [rcx]
-    cmp ax, 732dh                    ; '--' UTF-16 prefix used by driver
+    mov eax, dword ptr [rcx]
+    cmp eax, 2d002dh                 ; UTF-16LE "--" prefix
     jne compiler_next
     ; First letters after '--': s/strict -> policy bit 0; p/package -> bit 1.
-    movzx eax, word ptr [rcx+4]
-    mov eax, eax
-    cmp eax, 7073h                    ; 'sp'
+    mov eax, dword ptr [rcx+4]
+    cmp eax, 740073h                  ; UTF-16LE "st"
     jne check_package
     or r9d, 1
     jmp compiler_next
 check_package:
-    cmp eax, 6170h                    ; 'pa'
+    cmp eax, 610070h                  ; UTF-16LE "pa"
     jne compiler_next
     or r9d, 2
 compiler_next:

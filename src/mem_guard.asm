@@ -10,6 +10,7 @@ guard_heap qword 0
 guard_live_blocks dword 0
 guard_double_free dword 0
 guard_total_alloc dword 0
+guard_slots qword 64 dup(0)
 .code
 
 PUBLIC guard_init
@@ -24,7 +25,8 @@ guard_init ENDP
 PUBLIC guard_alloc
 guard_alloc PROC
     ; rcx=size; rax=zeroed block or zero. Caller owns the block.
-    sub rsp, 28h
+    sub rsp, 48h
+    mov [rsp+30h], ecx              ; Keep the requested size across Win32 calls.
     mov rdx, rcx
     mov rcx, guard_heap
     test rcx, rcx
@@ -36,19 +38,46 @@ guard_have_heap:
     call HeapAlloc
     test rax, rax
     jz guard_alloc_done
+    lea r10, guard_slots
+    xor r11d, r11d
+guard_find_slot:
+    cmp r11d, 64
+    jae guard_alloc_done
+    cmp qword ptr [r10+r11*8], 0
+    je guard_store_slot
+    inc r11d
+    jmp guard_find_slot
+guard_store_slot:
+    mov qword ptr [r10+r11*8], rax
     inc dword ptr guard_live_blocks
+    mov edx, [rsp+30h]
     add dword ptr guard_total_alloc, edx
 guard_alloc_done:
-    add rsp, 28h
+    add rsp, 48h
     ret
 guard_alloc ENDP
 
 PUBLIC guard_free
 guard_free PROC
-    ; rcx=allocation; null is ignored. Repeat free is counted and rejected.
+    ; rcx=tracked allocation; null is ignored. Unknown/repeat frees are
+    ; counted but never passed to HeapFree. Tracking is limited to 64 slots.
     sub rsp, 28h
     test rcx, rcx
     jz guard_free_done
+    lea r10, guard_slots
+    xor r11d, r11d
+guard_find_owned:
+    cmp r11d, 64
+    jae guard_reject_free
+    cmp qword ptr [r10+r11*8], rcx
+    je guard_owned
+    inc r11d
+    jmp guard_find_owned
+guard_reject_free:
+    inc dword ptr guard_double_free
+    jmp guard_free_done
+guard_owned:
+    mov qword ptr [r10+r11*8], 0    ; claim once before passing to the heap.
     mov r8, rcx
     mov rcx, guard_heap
     test rcx, rcx
@@ -60,11 +89,6 @@ guard_have_heap2:
     call HeapFree
     test eax, eax
     jz guard_free_done
-    cmp dword ptr guard_live_blocks, 0
-    jne guard_decrement
-    inc dword ptr guard_double_free
-    jmp guard_free_done
-guard_decrement:
     dec dword ptr guard_live_blocks
 guard_free_done:
     add rsp, 28h
@@ -104,4 +128,3 @@ guard_no_double:
     ret
 guard_report ENDP
 END
-
