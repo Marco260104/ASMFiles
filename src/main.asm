@@ -16,6 +16,20 @@ extern DwmSetWindowAttribute:proc
 extern ExitProcess:proc
 extern InitCommonControlsEx:proc
 extern GetLastError:proc
+extern win_ui_init:proc
+extern CreateSolidBrush:proc
+extern GetStockObject:proc
+extern DeleteObject:proc
+extern SetTextColor:proc
+extern SetBkColor:proc
+extern BeginPaint:proc
+extern EndPaint:proc
+extern DefWindowProcW:proc
+extern FillRect:proc
+extern LoadMenuW:proc
+extern TrackPopupMenu:proc
+extern GetCursorPos:proc
+extern SetForegroundWindow:proc
 
 
 WM_DESTROY equ 2
@@ -33,6 +47,7 @@ errTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
 errMsg dw 'W','i','n','3','2',' ','s','t','a','r','t','u','p',' ','f','a','i','l','e','d',0
 
 windowHandle qword 0
+brushPanel qword 0
 
 .code
 PUBLIC mainCRTStartup
@@ -68,6 +83,10 @@ mainCRTStartup PROC
     mov dword ptr [rdi+0], 80
     lea rax, wnd_proc
     mov qword ptr [rdi+8], rax
+    mov ecx, 00241c18h
+    call CreateSolidBrush
+    mov qword ptr [rdi+48], rax
+    mov [brushPanel], rax
     mov rax, [rbp-8]
     mov qword ptr [rdi+24], rax
     mov rax, [rbp-16]
@@ -107,6 +126,14 @@ registered:
     mov rcx, windowHandle
     mov edx, SW_SHOWNORMAL
     call ShowWindow
+    ; Win32 explorer children are created after class registration succeeds.
+    sub rsp, 30h
+    mov rcx, windowHandle
+    lea rdx, [rbp-40h]
+    lea r8, [rbp-48h]
+    lea r9, [rbp-56h]
+    call win_ui_init
+    add rsp, 30h
     mov rcx, windowHandle
     call UpdateWindow
     sub rsp, 60h
@@ -151,9 +178,47 @@ wnd_proc PROC
     mov [rbp-24], r8
     mov [rbp-32], r9
     cmp edx, WM_DESTROY
-    jne not_destroy
+    jne check_paint
     xor ecx, ecx
     call PostQuitMessage
+    xor eax, eax
+    jmp wnd_done
+        check_paint:
+    cmp edx, 0Fh                         ; WM_PAINT
+    jne check_ctlcolor
+    sub rsp, 50h
+    mov rcx, [rbp-8]
+    lea rdx, [rsp+20h]
+    call BeginPaint
+    mov [rsp+50h], rax
+    mov ecx, 00141414h
+    call CreateSolidBrush
+    mov [rsp+18h], rax
+    mov rcx, [rsp+18h]
+    lea rdx, [rsp+20h]
+    call FillRect
+    mov rcx, [rsp+18h]
+    call DeleteObject
+    mov rcx, [rbp-8]
+    lea rdx, [rsp+20h]
+    call EndPaint
+    add rsp, 50h
+    xor eax, eax
+    jmp wnd_done
+check_ctlcolor:
+    cmp edx, 134h                        ; WM_CTLCOLORBTN/STATIC/EDIT
+    jne check_context
+    mov rcx, [rbp-24]                    ; child HDC
+    mov edx, 00e8eceah                   ; light text
+    call SetTextColor
+    mov rcx, [rbp-24]
+    mov edx, 00241c18h                   ; panel fill
+    call SetBkColor
+    mov rax, brushPanel
+    jmp wnd_done
+check_context:
+    cmp edx, 77h                         ; WM_CONTEXTMENU
+    jne not_destroy
     xor eax, eax
     jmp wnd_done
 not_destroy:

@@ -1,0 +1,152 @@
+; Win32 native explorer controls and dark chrome.
+option casemap:none
+extern GetModuleHandleW:proc
+extern CreateWindowExW:proc
+extern ShowWindow:proc
+extern MoveWindow:proc
+extern SendMessageW:proc
+extern SetBkColor:proc
+extern SetTextColor:proc
+extern FillRect:proc
+extern CreateSolidBrush:proc
+extern CreateFontW:proc
+extern DeleteObject:proc
+extern GetClientRect:proc
+
+WM_SETFONT equ 48
+WS_CHILD equ 40000000h
+WS_VISIBLE equ 10000000h
+WS_BORDER equ 800000h
+ES_AUTOHSCROLL equ 80h
+LVS_REPORT equ 1
+LVS_SINGLESEL equ 4
+LVS_SHOWSELALWAYS equ 8
+SW_SHOW equ 5
+
+.data
+staticClass dw 'S','T','A','T','I','C',0
+editClass dw 'E','D','I','T',0
+listClass dw 'S','y','s','L','i','s','t','V','i','e','w','3','2',0
+sidebarText dw 'H','o','m','e',13,10,'F','a','v','o','r','i','t','e','s',13,10,'T','h','i','s',' ','P','C',13,10,'N','e','t','w','o','r','k',0
+previewText dw 'P','r','e','v','i','e','w',0
+addressText dw 'A','d','d','r','e','s','s',0
+searchText dw 'B','u','s','e','a','r',0
+statusText dw '0',' ','i','t','e','m','s',0
+brushDark qword 0
+brushPanel qword 0
+brushHover qword 0
+brushSelect qword 0
+fontBody qword 0
+
+.code
+PUBLIC win_ui_init
+win_ui_init PROC
+    ; rcx=parent; creates the native controls and returns child handles through pointers rdx..r9
+    push rbp
+    mov rbp,rsp
+    sub rsp,70h
+    mov [rbp-8],rcx
+    mov [rbp-16],rdx
+    mov [rbp-24],r8
+    mov [rbp-32],r9
+    mov rcx, 00201414h
+    call CreateSolidBrush
+    mov [brushDark],rax
+    mov rcx, 00261c1bh
+    call CreateSolidBrush
+    mov [brushPanel],rax
+    mov rcx, 00302725h
+    call CreateSolidBrush
+    mov [brushHover],rax
+    mov rcx, 0036302ch
+    call CreateSolidBrush
+    mov [brushSelect],rax
+    ; child static sidebar
+    xor ecx,ecx
+    lea rdx,[staticClass]
+    lea r8,[sidebarText]
+    mov r9d, WS_CHILD
+    or r9d, WS_VISIBLE
+    sub rsp,50h
+    mov qword ptr [rsp+20h],12
+    mov qword ptr [rsp+28h],96
+    mov qword ptr [rsp+30h],228
+    mov qword ptr [rsp+38h],420
+    mov rax,[rbp-8]
+    mov qword ptr [rsp+40h],rax
+    mov qword ptr [rsp+48h],0E001h
+    mov rax,0
+    mov qword ptr [rsp+50h],rax
+    call CreateWindowExW
+    add rsp,50h
+    mov rdx,[rbp-16]
+    mov [rdx],rax
+    ; central listview
+    xor ecx,ecx
+    lea rdx,[listClass]
+    lea r8,[statusText]
+    mov r9d, WS_CHILD
+    or r9d, WS_VISIBLE
+    or r9d, LVS_REPORT
+    or r9d, LVS_SINGLESEL
+    sub rsp,50h
+    mov qword ptr [rsp+20h],252
+    mov qword ptr [rsp+28h],140
+    mov qword ptr [rsp+30h],700
+    mov qword ptr [rsp+38h],430
+    mov rax,[rbp-8]
+    mov qword ptr [rsp+40h],rax
+    mov qword ptr [rsp+48h],0E002h
+    mov rax,0
+    mov qword ptr [rsp+50h],rax
+    call CreateWindowExW
+    add rsp,50h
+    mov rdx,[rbp-24]
+    mov [rdx],rax
+    ; preview panel
+    xor ecx,ecx
+    lea rdx,[staticClass]
+    lea r8,[previewText]
+    mov r9d, WS_CHILD
+    or r9d, WS_VISIBLE
+    sub rsp,50h
+    mov qword ptr [rsp+20h],980
+    mov qword ptr [rsp+28h],140
+    mov qword ptr [rsp+30h],284
+    mov qword ptr [rsp+38h],430
+    mov rax,[rbp-8]
+    mov qword ptr [rsp+40h],rax
+    mov qword ptr [rsp+48h],0E003h
+    mov rax,0
+    mov qword ptr [rsp+50h],rax
+    call CreateWindowExW
+    add rsp,50h
+    mov rdx,[rbp-32]
+    mov [rdx],rax
+    ; status line
+    xor ecx,ecx
+    lea rdx,[staticClass]
+    lea r8,[statusText]
+    mov r9d, WS_CHILD
+    or r9d, WS_VISIBLE
+    sub rsp,50h
+    mov qword ptr [rsp+20h],0
+    mov qword ptr [rsp+28h],580
+    mov qword ptr [rsp+30h],1200
+    mov qword ptr [rsp+38h],24
+    mov rax,[rbp-8]
+    mov qword ptr [rsp+40h],rax
+    mov qword ptr [rsp+48h],0E004h
+    mov rax,0
+    mov qword ptr [rsp+50h],rax
+    call CreateWindowExW
+    add rsp,50h
+    ; entry: this stores handles into caller-owned UI block
+    ; rdx pointer was consumed; rectangle geometry is applied by main.
+    add rsp,70h
+    pop rbp
+    ret
+win_ui_init ENDP
+END
+
+
