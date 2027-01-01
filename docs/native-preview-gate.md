@@ -1,4 +1,4 @@
-# Native text-preview gate (round 15)
+﻿# Native text-preview gate (round 15)
 
 The promoted executable still shows only a selected basename in the preview Static. It does not read or display file contents. The focused experiment below did not pass the gate, so it remains outside active sources.
 
@@ -83,4 +83,5 @@ The promoted executable still shows only a selected basename in the preview Stat
 ### Round 32 archive scope and size guard
 
 - check-package.ps1 now limits compressed archive to 32 MiB and each entry to 16 MiB, and requires README to label the supplied build an incomplete prototype with local three-row scope. package-native.ps1 writes that statement. Test scratch archive built by updated package passed (5195 bytes); old README and synthetic ready-for-production README rejected; oversize-entry ZIP rejected. These checks are archive-metadata guards, not proof of complete features or freedom from defects.
-- No package produced in main dist; tools/docs only, no active executable change. Existing binary remains AE? see build provenance hash 724ACA1F35D63E4C7004993E79C256E20741973F52A5E07F126509D2D5ED375F; bound verifier and source unchanged. Objective still active.
+- No package produced in main dist; tools/docs only, no active executable change. Existing binary remains SHA-256 724ACA1F35D63E4C7004993E79C256E20741973F52A5E07F126509D2D5ED375F; bound verifier and source unchanged. Objective still active.
+
