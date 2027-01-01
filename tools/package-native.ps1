@@ -12,6 +12,7 @@ Copy-Item -LiteralPath (Join-Path $root 'dist\asmfiles-native.exe') -Destination
 ASMFiles Native x64 prototype
 Run: asmfiles-native.exe
 This is an assembly prototype; see docs/asm-native-status.md for scope and limitations.
+Current GUI scope: local three-row directory listing; it is not a complete explorer.
 '@ | Set-Content -LiteralPath (Join-Path $stage 'README.txt') -Encoding ASCII
 $exe = Join-Path $stage 'asmfiles-native.exe'
 $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()

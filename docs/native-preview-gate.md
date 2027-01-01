@@ -79,3 +79,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - verify-native.ps1 now checks PE offset/header ranges, PE32+ magic 0x20B, nonzero executable entry RVA below SizeOfImage, section-table bounds and nonempty names, section virtual/raw bounds, no overlapping section spans, no executable+writable characteristics and no uninitialized executable section flags. Native product passes: .text,.rdata,.data,.rsrc, RWX0, 81920 bytes, SHA-256 724ACA1F35D63E4C7004993E79C256E20741973F52A5E07F126509D2D5ED375F. Bound gate exit0 reports ASM96.13%.
 - Scratch byte-mutated fixtures under build rejected: truncated headers, wrong optional magic, invalid PE offset, executable+writable text, overlapping sections, raw pointer beyond file. These are structural-format checks, not a proof against malicious executable behavior or a full PE loader conformance test. No signed-installer or final GUI claim.
+
+### Round 32 archive scope and size guard
+
+- check-package.ps1 now limits compressed archive to 32 MiB and each entry to 16 MiB, and requires README to label the supplied build an incomplete prototype with local three-row scope. package-native.ps1 writes that statement. Test scratch archive built by updated package passed (5195 bytes); old README and synthetic ready-for-production README rejected; oversize-entry ZIP rejected. These checks are archive-metadata guards, not proof of complete features or freedom from defects.
+- No package produced in main dist; tools/docs only, no active executable change. Existing binary remains AE? see build provenance hash 724ACA1F35D63E4C7004993E79C256E20741973F52A5E07F126509D2D5ED375F; bound verifier and source unchanged. Objective still active.
