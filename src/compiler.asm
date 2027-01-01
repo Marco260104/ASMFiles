@@ -14,32 +14,61 @@ STD_OUTPUT_HANDLE equ -11
 .code
 PUBLIC compiler_main
 compiler_main PROC
-    ; rcx = argc, rdx = argv. Returns policy mask; driver owns output/processes.
+    ; rcx = argc, rdx = argv. Returns only exact policy flags.
     push rbp
     mov rbp, rsp
     sub rsp, 90h
+    test rcx, rcx
+    jz policy_empty
+    test rdx, rdx
+    jz policy_empty
     mov qword ptr [rbp-8], rcx
     mov qword ptr [rbp-16], rdx
     xor r8d, r8d
     xor r9d, r9d
 compiler_loop:
-    cmp r8, [rbp-8]
+    cmp r8, qword ptr [rbp-8]
     jae compiler_done
-    mov rax, [rbp-16]
-    mov rcx, [rax+r8*8]
+    mov rax, qword ptr [rbp-16]
+    mov rcx, qword ptr [rax+r8*8]
     test rcx, rcx
     jz compiler_done
-    mov eax, dword ptr [rcx]
-    cmp eax, 2d002dh                 ; UTF-16LE "--" prefix
+    cmp word ptr [rcx], '-'
     jne compiler_next
-    ; First letters after '--': s/strict -> policy bit 0; p/package -> bit 1.
-    mov eax, dword ptr [rcx+4]
-    cmp eax, 740073h                  ; UTF-16LE "st"
+    cmp word ptr [rcx+2], '-'
+    jne compiler_next
+    cmp word ptr [rcx+4], 's'
     jne check_package
+    cmp word ptr [rcx+6], 't'
+    jne compiler_next
+    cmp word ptr [rcx+8], 'r'
+    jne compiler_next
+    cmp word ptr [rcx+10], 'i'
+    jne compiler_next
+    cmp word ptr [rcx+12], 'c'
+    jne compiler_next
+    cmp word ptr [rcx+14], 't'
+    jne compiler_next
+    cmp word ptr [rcx+16], 0
+    jne compiler_next
     or r9d, 1
     jmp compiler_next
 check_package:
-    cmp eax, 610070h                  ; UTF-16LE "pa"
+    cmp word ptr [rcx+4], 'p'
+    jne compiler_next
+    cmp word ptr [rcx+6], 'a'
+    jne compiler_next
+    cmp word ptr [rcx+8], 'c'
+    jne compiler_next
+    cmp word ptr [rcx+10], 'k'
+    jne compiler_next
+    cmp word ptr [rcx+12], 'a'
+    jne compiler_next
+    cmp word ptr [rcx+14], 'g'
+    jne compiler_next
+    cmp word ptr [rcx+16], 'e'
+    jne compiler_next
+    cmp word ptr [rcx+18], 0
     jne compiler_next
     or r9d, 2
 compiler_next:
@@ -47,7 +76,12 @@ compiler_next:
     jmp compiler_loop
 compiler_done:
     mov eax, r9d
-    add rsp, 90h
+    add rsp,90h
+    pop rbp
+    ret
+policy_empty:
+    xor eax,eax
+    add rsp,90h
     pop rbp
     ret
 compiler_main ENDP

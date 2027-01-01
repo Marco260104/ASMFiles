@@ -14,6 +14,12 @@ a0 dw 't','e','s','t',0
 astrict dw '-','-','s','t','r','i','c','t',0
 apackage dw '-','-','p','a','c','k','a','g','e',0
 aunknown dw '-','-','u','n','k','n','o','w','n',0
+anearstrict dw '-','-','s','t','r','i','c','t','l','y',0
+anearpack dw '-','-','p','a','c','k','a','g','e','s',0
+ashort dw '-','-','s',0
+vNearStrict qword a0,anearstrict
+vNearPack qword a0,anearpack
+vShort qword a0,ashort
 vA qword a0,astrict
 vB qword a0,apackage
 vAll qword a0,astrict,apackage,aunknown
@@ -39,6 +45,26 @@ entry PROC
  call compiler_main
  cmp eax,3
  jne bad_policy
+ mov ecx,2
+ lea rdx,vNearStrict
+ call compiler_main
+ test eax,eax
+ jnz bad_policy
+ mov ecx,2
+ lea rdx,vNearPack
+ call compiler_main
+ test eax,eax
+ jnz bad_policy
+ mov ecx,2
+ lea rdx,vShort
+ call compiler_main
+ test eax,eax
+ jnz bad_policy
+ mov ecx,1
+ xor edx,edx
+ call compiler_main
+ test eax,eax
+ jnz bad_policy
  xor ecx,ecx
  lea rdx,vA
  call compiler_main
@@ -104,7 +130,6 @@ bad_guard:
  call ExitProcess
 entry ENDP
 END
-
 
 
 

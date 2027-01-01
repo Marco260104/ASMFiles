@@ -44,3 +44,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - Checked actual CommCtrl constants through an SDK C layout probe: LVN_ITEMACTIVATE is 0xFFFFFF8E (not 0xFFFFFF9A), LVN_KEYDOWN is 0xFFFFFF65 (not 0xFFFFFF9F); NMLVKEYDOWN.wVKey is at byte 24. Scratch-only navigation added root-qualified directory requests, a root WM_APP refresh message, and both key/double-click notification paths. Neither synthetic Enter nor double-click changed status path; rows remained three and process stayed alive. Active sources were restored to 832606e so no unverified folder-open claim is published.
 - Clean build remains the three real-entry local listing with verified folder path and basename selection. PE gate PASS, 95.90% active ASM (includes tests), 0 Rust/RWX, 81920 bytes, SHA-256 FA0C1BB33A02FFE3D551B95E8C4C3702C06D326A0245ACAD49BD267D073AF577. Core contract passes; PDF hashes unchanged. No portable archive generated for this exploratory round.
+
+### Round 23 exact option validation in native core
+
+- compiler_main now requires full UTF-16 option names --strict and --package, rejects near-misses (--strictly, --packages, --s) and returns mask 0 for a null argv pointer. tests/core_contract_entry.asm gained native process cases for these boundaries while retaining known positive flag combined and allocator lifecycle checks. tools/core-check.ps1 reports exit 0. This is still a policy parser contract only; no codegen/compiler integration claimed.
+- Product GUI unchanged from aec5ca4; its link excludes compiler.asm. PE gate PASS, 96.01% active ASM including tests, 0 Rust/RWX, exe 81920 bytes SHA-256 349830092BEE26C251E0A7B4F7870CC9A7F36CE9BB4B4AB8ACAF49B8C5B4A765.
