@@ -2,7 +2,12 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use asmfiles::{Dialog, Reader, UiModel, filter_commands, shortcut, ViewMode};
+#[global_allocator]
+static GLOBAL: asmfiles::metrics::CountingAllocator = asmfiles::metrics::CountingAllocator;
+
+use std::time::Instant;
+
+use asmfiles::{CancellationToken, Dialog, Reader, UiModel, filter_commands, shortcut, ViewMode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -12,7 +17,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some("--help") | None => {
-            println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>");
+            println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>\n  asmfiles --bench <path>");
             ExitCode::SUCCESS
         }
         Some("--command") => {
@@ -54,6 +59,35 @@ fn main() -> ExitCode {
                     ExitCode::SUCCESS
                 }
             }
+        }
+        Some("--bench") => {
+            let Some(path) = args.get(1) else {
+                eprintln!("--bench requires a directory path");
+                return ExitCode::from(2);
+            };
+            let path = PathBuf::from(path);
+            let reader = Reader::default();
+            let token = CancellationToken::new();
+            let warmup = reader.collect(&path, &token);
+            if let Err(error) = warmup {
+                eprintln!("{error}");
+                return ExitCode::from(1);
+            }
+            let mut samples = Vec::with_capacity(asmfiles::metrics::benchmark_runs());
+            for _ in 0..asmfiles::metrics::benchmark_runs() {
+                let start = Instant::now();
+                match reader.collect(&path, &token) {
+                    Ok(_) => samples.push(start.elapsed().as_micros() as u64),
+                    Err(error) => {
+                        eprintln!("{error}");
+                        return ExitCode::from(1);
+                    }
+                }
+            }
+            let p50 = asmfiles::metrics::percentile(&mut samples, 0.50).unwrap_or_default();
+            let p95 = asmfiles::metrics::percentile(&mut samples, 0.95).unwrap_or_default();
+            println!("runs={} allocated_bytes={} allocations={} p50_us={} p95_us={}", samples.len(), asmfiles::metrics::allocated_bytes(), asmfiles::metrics::allocation_count(), p50, p95);
+            ExitCode::SUCCESS
         }
         Some(other) => {
             eprintln!("unknown argument: {other}");

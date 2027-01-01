@@ -13,6 +13,7 @@ pub mod navigation;
 pub mod session;
 pub mod keymap;
 pub mod ui;
+pub mod metrics;
 
 pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewInspector, PreviewKind, Previewer};
 pub use error::{FsError, FsResult};
