@@ -22,7 +22,10 @@ impl Previewer {
         let mut file = File::open(path).map_err(|e| FsError::from_io(path, e))?;
         let mut header = vec![0u8; limit.min(metadata.len() as usize)];
         file.read_exact(&mut header).map_err(|e| FsError::from_io(path, e))?;
-        let kind = classify_header(path, &header);
+        let mut kind = classify_header(path, &header);
+        if kind == PreviewKind::Pdf && (metadata.len() < 8 || !Self::pdf_tail(path, limit)?) {
+            kind = PreviewKind::CorruptPdf;
+        }
         Ok(Preview { kind, bytes_read: header.len(), note: preview_note(kind) })
     }
 
@@ -56,6 +59,7 @@ fn classify_header(path: &Path, header: &[u8]) -> PreviewKind {
     if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pdf")) {
         return PreviewKind::CorruptPdf;
     }
+    if header.starts_with(b"%PDF-") && header.len() < 8 { return PreviewKind::CorruptPdf; }
     if header.starts_with(b"<!DOCTYPE html") || header.starts_with(b"<html") {
         return PreviewKind::Binary;
     }
@@ -70,8 +74,8 @@ fn preview_note(kind: PreviewKind) -> String {
     match kind {
         PreviewKind::Text => "UTF-8/ASCII text preview".to_owned(),
         PreviewKind::Hex => "hex preview".to_owned(),
-        PreviewKind::Pdf => "PDF header verified; bounded tail check available".to_owned(),
-        PreviewKind::CorruptPdf => "PDF extension does not contain a PDF header".to_owned(),
+        PreviewKind::Pdf => "PDF header and bounded EOF marker verified".to_owned(),
+        PreviewKind::CorruptPdf => "PDF payload is truncated, malformed, or lacks a PDF header/EOF marker".to_owned(),
         PreviewKind::Binary => "binary or HTML payload; use hex view".to_owned(),
         PreviewKind::Directory => "directory".to_owned(),
     }
