@@ -59,3 +59,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - Added tools/check-package.ps1 to verify a portable archive: exactly three entries (asmfiles-native.exe, README.txt, checksums.sha256), manifest matches archived executable SHA-256, archived hash matches current dist build, unsafe/duplicate/extra paths rejected. Self-test ZIP fixtures under build, not releases. Valid fixture exit0; tampered and traversal fixtures fail.
 - Did not run package-native.ps1 for release. Existing staged dist/native-portable executable SHA-256 91EC855D972A2DDED7F28FCBCE82BD8577654A84AA52DE4C1363A6FD8750645B differs current 63DD3747811F3E7E09096B5A72B1B4FBDA1EEA48E6D16F3E4DDAFE7E0AE70CA4. No release ZIP produced. Active GUI remains local three-row listing; objective unfinished.
+
+### Round 26 physical input navigation trial rejected
+
+- Desktop mouse_event double-click did invoke a scratch navigation handler and changed path status to dist\native-portable (GetParent root message + deferred feed), unlike posted-message experiments. However the table still offered parent entries while the status claimed the child directory; extra scratch path/handler changes were not safe to ship. All active navigation additions removed and stable commit fad5a77 remains sources; no release ZIP produced.
+- Clean rebuild PE gate PASS active ASM96.13%,0 Rust/RWX; three real entries and directory status confirmed; core contract PASS. PDF hashes unchanged. Need assertion that newly enumerated row names belong to requested directory before promoting navigation again.
