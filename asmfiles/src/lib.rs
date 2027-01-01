@@ -8,8 +8,9 @@ pub mod reader;
 pub mod mutator;
 pub mod search;
 pub mod sort;
+pub mod preview;
 
-pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewKind, Previewer};
+pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewInspector, PreviewKind, Previewer};
 pub use error::{FsError, FsResult};
 pub use path_guard::{PathGuard, normalize_user_path};
 pub use reader::{Page, Reader};
@@ -17,3 +18,4 @@ pub use mutator::{MutationReport, Mutator};
 pub use cache::{CacheStats, EntryCache};
 pub use search::{SearchOptions, search};
 pub use sort::{NaturalSorter, SortField, natural_cmp};
+pub use preview::{Preview, hex_dump};

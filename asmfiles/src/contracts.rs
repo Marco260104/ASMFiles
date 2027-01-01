@@ -67,7 +67,10 @@ pub trait FileSystem {
     fn metadata(&self, path: &Path) -> FsResult<Entry>;
 }
 
-pub trait Previewer {
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Previewer;
+
+pub trait PreviewInspector {
     fn inspect(&self, path: &Path, max_bytes: usize) -> FsResult<PreviewKind>;
 }
 
