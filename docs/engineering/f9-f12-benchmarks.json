@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "captured_at": "2027-01-01 America/Guayaquil",
+  "environment": "Windows x86_64 local session; rustc/cargo 1.100.0; MSVC BuildTools 14.44.35207; release profile",
+  "warmup_per_invocation": 1,
+  "measured_runs_per_invocation": 3,
+  "comparison": [
+    {
+      "binary": "pre-F10 CLI-only release (copied before F10; 76a21ef tree)",
+      "artifact_bytes": 4041216,
+      "artifact_note": "pre/post runs use same architecture; F10 introduced eframe dependency",
+      "commands": [
+        "asmfiles-pre.exe --bench <ASMFiles/docs>",
+        "asmfiles-pre.exe --bench <ASMFiles/asmfiles/src>",
+        "asmfiles-pre.exe --bench <ASMFiles/asmfiles/target/release>"
+      ],
+      "samples": {
+        "docs": [
+          {"allocated_bytes": 113912, "allocations": 82, "p50_us": 429, "p95_us": 857},
+          {"allocated_bytes": 113912, "allocations": 82, "p50_us": 370, "p95_us": 375},
+          {"allocated_bytes": 113912, "allocations": 82, "p50_us": 361, "p95_us": 373},
+          {"allocated_bytes": 113912, "allocations": 82, "p50_us": 244, "p95_us": 253},
+          {"allocated_bytes": 113912, "allocations": 82, "p50_us": 407, "p95_us": 443}
+        ],
+        "asmfiles_src": [
+          {"allocated_bytes": 155756, "allocations": 566, "p50_us": 1770, "p95_us": 2650},
+          {"allocated_bytes": 155756, "allocations": 566, "p50_us": 2683, "p95_us": 2729},
+          {"allocated_bytes": 155756, "allocations": 566, "p50_us": 2089, "p95_us": 2736},
+          {"allocated_bytes": 155756, "allocations": 566, "p50_us": 2304, "p95_us": 2548},
+          {"allocated_bytes": 155756, "allocations": 566, "p50_us": 1761, "p95_us": 1983}
+        ],
+        "release_dir": [
+          {"allocated_bytes": 138438, "allocations": 306, "p50_us": 875, "p95_us": 878}
+        ]
+      },
+      "rss_probe_docs": {"peak_working_set_bytes": 2715648, "peak_private_bytes": 471040, "note": "one sampled process; PowerShell polling at 1 ms; not a robust peak-RSS distribution"}
+    },
+    {
+      "binary": "final F11/F12 release",
+      "artifact_bytes": 4041216,
+      "artifact_sha256": "A43F1635C2D701BE96A846DF7460E4A8E566894BCB115010A2DE46C88D9D4A44",
+      "commands": [
+        "asmfiles.exe --bench <ASMFiles/docs>",
+        "asmfiles.exe --bench <ASMFiles/asmfiles/src>",
+        "asmfiles.exe --bench <ASMFiles/asmfiles/target/release>"
+      ],
+      "samples": {
+        "docs": [
+          {"allocated_bytes": 114076, "allocations": 82, "p50_us": 263, "p95_us": 337},
+          {"allocated_bytes": 114076, "allocations": 82, "p50_us": 256, "p95_us": 276},
+          {"allocated_bytes": 114076, "allocations": 82, "p50_us": 381, "p95_us": 398},
+          {"allocated_bytes": 114076, "allocations": 82, "p50_us": 262, "p95_us": 263},
+          {"allocated_bytes": 114076, "allocations": 82, "p50_us": 263, "p95_us": 288}
+        ],
+        "asmfiles_src": [
+          {"allocated_bytes": 155920, "allocations": 566, "p50_us": 2672, "p95_us": 2838},
+          {"allocated_bytes": 155920, "allocations": 566, "p50_us": 1749, "p95_us": 2707},
+          {"allocated_bytes": 155920, "allocations": 566, "p50_us": 1746, "p95_us": 1783},
+          {"allocated_bytes": 155920, "allocations": 566, "p50_us": 2582, "p95_us": 2628},
+          {"allocated_bytes": 155920, "allocations": 566, "p50_us": 1712, "p95_us": 1806}
+        ],
+        "release_dir": [
+          {"allocated_bytes": 138602, "allocations": 306, "p50_us": 1354, "p95_us": 1430}
+        ]
+      },
+      "rss_probe_docs": {"peak_working_set_bytes": 8687616, "peak_private_bytes": 1728512, "note": "one sampled process; PowerShell polling at 1 ms; GUI not launched"}
+    }
+  ],
+  "notes": [
+    "N=5 invocations per directory; each invocation has warmup 1 and measured 3; N=1 for release-dir and RSS probe",
+    "allocated_bytes and allocations are cumulative allocator counters and include harness allocations; they are not peak RSS",
+    "cache hit ratio, syscall counts, and GUI frame latency were not instrumented in this phase; no values are inferred",
+    "artifact delta is 0 bytes because pre-F10 and final builds are both 4,041,216 bytes; this is not a claim that dependency graph is unchanged"
+  ]
+}
