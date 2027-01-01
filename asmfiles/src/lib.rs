@@ -16,7 +16,9 @@ pub mod ui;
 pub mod metrics;
 pub mod identity;
 pub mod bridge;
+#[cfg(feature = "egui")]
 pub mod gui;
+#[cfg(feature = "egui")]
 pub mod theme;
 #[cfg(windows)]
 pub mod win32;
