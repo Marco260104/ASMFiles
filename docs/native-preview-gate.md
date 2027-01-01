@@ -54,3 +54,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - guard_alloc now prescans its 64-slot table before HeapAlloc and returns zero explicitly when full, without reserving an untracked heap block. Frame reserve corrected to 50h with requested size and slot index in local bytes above the 32-byte shadow area. Harness fills 64 blocks, rejects 65th, checks live=64 and cumulative bytes2256, frees every block and verifies reuse; then repeats pre-existing policy, double-free rejection and allocation accounting checks. tools/core-check.ps1 passes.
 - These tests cover guard-owned allocation calls only (max64 live); they do not prove behavior of arbitrary Win32 heap callers or GUI memory safety beyond observed N=4 runs. GUI unchanged, three real rows; PE gate PASS, active ASM96.13%, no Rust/RWX; executable81920 bytes SHA-256 63DD3747811F3E7E09096B5A72B1B4FBDA1EEA48E6D16F3E4DDAFE7E0AE70CA4.
+
+### Round 25 read-only package verification
+
+- Added tools/check-package.ps1 to verify a portable archive: exactly three entries (asmfiles-native.exe, README.txt, checksums.sha256), manifest matches archived executable SHA-256, archived hash matches current dist build, unsafe/duplicate/extra paths rejected. Self-test ZIP fixtures under build, not releases. Valid fixture exit0; tampered and traversal fixtures fail.
+- Did not run package-native.ps1 for release. Existing staged dist/native-portable executable SHA-256 91EC855D972A2DDED7F28FCBCE82BD8577654A84AA52DE4C1363A6FD8750645B differs current 63DD3747811F3E7E09096B5A72B1B4FBDA1EEA48E6D16F3E4DDAFE7E0AE70CA4. No release ZIP produced. Active GUI remains local three-row listing; objective unfinished.
