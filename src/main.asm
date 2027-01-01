@@ -13,14 +13,47 @@ extern GetMessageW:proc
 extern TranslateMessage:proc
 extern DispatchMessageW:proc
 extern win_ui_init:proc
+extern SetTextColor:proc
+extern SetBkColor:proc
+extern PostQuitMessage:proc
 .data
 className dw 'A','S','M','F','i','l','e','s','N','a','t','i','v','e','W','i','n','d','o','w',0
 windowTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
 windowClass dq 80,0,0,0,0,0,0,0,0,0
+windowBrush qword 0
 .code
 PUBLIC wnd_proc
 wnd_proc PROC
-    jmp DefWindowProcW
+    push rbp
+    mov rbp,rsp
+    sub rsp,40h
+    mov [rbp-8],rcx
+    mov [rbp-16],rdx
+    mov [rbp-24],r8
+    mov [rbp-32],r9
+    cmp edx,138h
+    je wnd_static_color
+    cmp edx,2
+    je wnd_destroy
+    call DefWindowProcW
+    jmp wnd_return
+wnd_static_color:
+    mov rcx,[rbp-24]
+    mov edx,00F1E9E4h
+    call SetTextColor
+    mov rcx,[rbp-24]
+    mov edx,00201414h
+    call SetBkColor
+    mov rax,qword ptr [windowBrush]
+    jmp wnd_return
+wnd_destroy:
+    xor ecx,ecx
+    call PostQuitMessage
+    xor eax,eax
+wnd_return:
+    add rsp,40h
+    pop rbp
+    ret
 wnd_proc ENDP
 PUBLIC mainCRTStartup
 mainCRTStartup PROC
@@ -43,10 +76,11 @@ mainCRTStartup PROC
     mov qword ptr [windowClass+40],rax
     lea rax,className
     mov qword ptr [windowClass+64],rax
-    mov ecx,00241c18h
+    mov ecx,001A1414h
     call CreateSolidBrush
     mov [rbp-24],rax
     mov qword ptr [windowClass+48],rax
+    mov qword ptr [windowBrush],rax
     lea rcx,windowClass
     call RegisterClassExW
     test rax,rax
@@ -59,8 +93,8 @@ mainCRTStartup PROC
     mov qword ptr [rsp],0
     mov qword ptr [rsp+20h],80000000h
     mov qword ptr [rsp+28h],80000000h
-    mov qword ptr [rsp+30h],360
-    mov qword ptr [rsp+38h],240
+    mov qword ptr [rsp+30h],1280
+    mov qword ptr [rsp+38h],718
     mov qword ptr [rsp+40h],0
     mov qword ptr [rsp+48h],0
     mov rax,[rbp-8]

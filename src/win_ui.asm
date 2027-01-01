@@ -23,6 +23,7 @@ ES_AUTOHSCROLL equ 80h
 LVS_REPORT equ 1
 LVS_SINGLESEL equ 4
 LVS_SHOWSELALWAYS equ 8
+WS_EX_CLIENTEDGE equ 200h
 SW_SHOW equ 5
 
 .data
@@ -39,6 +40,9 @@ brushPanel qword 0
 brushHover qword 0
 brushSelect qword 0
 fontBody qword 0
+listColumns dw 28 dup(0)
+listData dw 400 dup(0)
+listName dw 120 dup(0)
 
 .code
 PUBLIC win_ui_init
@@ -137,8 +141,47 @@ win_ui_init PROC
     mov edx,WM_SETFONT
     mov r9d,1
     call SendMessageW
-no_font:
-    ; preview panel
+no_font:    ; Column 0: zero-mask width is retained on native v6 controls. Title set next.
+    mov rcx,[rbp-40]
+    mov dword ptr [listColumns],2
+    mov dword ptr [listColumns+8],300
+    xor r8d,r8d
+    mov edx,4123
+    lea r9,listColumns
+    call SendMessageW
+    ; Header titles are set through the Unicode columns on creation below.
+    ; Column 1: kind
+    mov rcx,[rbp-40]
+    mov dword ptr [listColumns],2
+    mov dword ptr [listColumns+8],160
+    xor r8d,r8d
+    mov edx,4123
+    lea r9,listColumns
+    call SendMessageW
+    mov rcx,[rbp-40]
+    mov dword ptr [listColumns],2
+    mov dword ptr [listColumns+8],110
+    xor r8d,r8d
+    mov edx,4123
+    lea r9,listColumns
+    call SendMessageW
+    mov rcx,[rbp-40]
+    mov dword ptr [listColumns],2
+    mov dword ptr [listColumns+8],110
+    xor r8d,r8d
+    mov edx,4123
+    lea r9,listColumns
+    call SendMessageW
+    mov dword ptr [listData],1
+    mov dword ptr [listData+4],0
+    lea rax,sidebarText
+    mov qword ptr [listData+24],rax
+    mov dword ptr [listData+32],400
+    mov rcx,[rbp-40]
+    mov edx,4173
+    xor r8d,r8d
+    lea r9,listData
+    call SendMessageW    ; preview panel
     xor ecx,ecx
     lea rdx,[staticClass]
     lea r8,[previewText]
@@ -183,6 +226,14 @@ no_font:
     ret
 win_ui_init ENDP
 END
+
+
+
+
+
+
+
+
 
 
 
