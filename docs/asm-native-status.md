@@ -71,3 +71,9 @@ The Rust branch's logical quarantine manifest is historical context; this orphan
 - Disabled the custom `WM_PAINT`/`WM_CTLCOLORSTATIC` early exits while leaving the class/message loop active; the delayed USER32 fault still occurred. This narrows the remaining fault to control/window callback lifetimes or the common-controls message path, not the custom paint rectangle writes alone.
 - The retained commit `0e5c791` leaves the branch clean and honest. Native prototype source modules, compiler/audit helpers and guard harness remain; the executable and portable ZIP were removed from `dist` after the failed stability gate so they are not offered as usable artifacts.
 - Quarantine hashes remained unchanged and active `.rs` count remains zero.
+
+## Goal round 2 verification
+
+- Rebuilt the committed orphan-branch sources with ML64, RC and LINK. The byte/PE gate passed: 94.31% ASM, zero `.rs`, AMD64, no RWX sections; executable 8,704 bytes, SHA-256 `A578B74D21968BC481C43535B07AC32BC7B0DA8E2DEC40B6A281E9A48EAC80A6`.
+- Minimal native diagnostics (default WndProc only, zero child windows) still exited with `0xC0000005`; therefore the defect is not isolated to WM_PAINT or WM_CTLCOLORSTATIC. The active product remains a prototype and must not be distributed as a complete explorer until the USER32 fault is fixed.
+- Reference PDFs and logical quarantine manifest remain untouched.
