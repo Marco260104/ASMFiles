@@ -219,10 +219,10 @@ no_font:
     mov r9d, WS_CHILD
     or r9d, WS_VISIBLE
     sub rsp,50h
-    mov qword ptr [rsp+20h],0
-    mov qword ptr [rsp+28h],580
-    mov qword ptr [rsp+30h],1200
-    mov qword ptr [rsp+38h],24
+    mov qword ptr [rsp+20h],12
+    mov qword ptr [rsp+28h],54
+    mov qword ptr [rsp+30h],1240
+    mov qword ptr [rsp+38h],30
     mov rax,[rbp-8]
     mov qword ptr [rsp+40h],rax
     mov qword ptr [rsp+48h],0E004h
@@ -302,3 +302,5 @@ font_done:
     ret
 apply_ui_font ENDP
 END
+
+

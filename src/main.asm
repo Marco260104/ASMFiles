@@ -19,7 +19,7 @@ extern PostQuitMessage:proc
 extern preview_notify:proc
 .data
 className dw 'A','S','M','F','i','l','e','s','N','a','t','i','v','e','W','i','n','d','o','w',0
-windowTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
+windowTitle dw 'A','S','M','F','i','l','e','s',0
 windowClass dq 80,0,0,0,0,0,0,0,0,0
 windowBrush qword 0
 .code
