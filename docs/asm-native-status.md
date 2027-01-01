@@ -57,3 +57,10 @@ Reference PDFs are read-only and untouched. Before-build hashes observed:
 - `sysv-amd64-abi.pdf`: `C85AC35E24BFB6FCB98518B4F036EE1DB2154488FC475916FDA5BE1BDEC354E3`
 
 The Rust branch's logical quarantine manifest is historical context; this orphan branch has no `.rs` or Rust tree and no relative `docs/asm-ref` directory.
+
+## Final pass update (2026-01-01)
+
+- WNDCLASSEXW offsets and ShowWindow stack alignment were fixed; registration succeeded and a dark-framed ASMFiles Native window with static sidebar, Preview label and ListView control becomes visible.
+- A delayed USER32.dll access violation remains after roughly 0.6–1.5 s in PowerShell timing samples. Windows Application Error recorded `c0000005`, fault module `USER32.dll`, offset `0x12402`. The prototype is therefore **not release-ready**; the packaged ZIP from this pass must not be presented as a functional explorer.
+- `compiler.asm` policy core, compiler audit script, memory-guard harness, native UI helper and modular ASM sources are present and compile. Warning audit reports 14 heuristic warnings (callee-save, shadow-space and register-width flags); this is a QA gate, not proof of correctness.
+- Last PE audit: 8192 bytes, SHA-256 F657DCB9A5C7D0ACBE01A4FFC6B44E9E3214A1520345CA127FAEAEF876A6346D; AMD64; sections .text,.rdata,.data,.rsrc; zero RWX sections; active ASM ratio 94.28%; zero Rust bytes.
