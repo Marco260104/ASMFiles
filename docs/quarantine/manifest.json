@@ -1,0 +1,34 @@
+﻿{
+    "schema":  1,
+    "captured_at":  "2027-01-01",
+    "policy":  "never overwrite or mutate original; flag and quarantine broken items in a manifest",
+    "items":  [
+                  {
+                      "source":  "C:\\Users\\marco\\Documents\\GitHub\\ASM Files\\docs\\asm-ref\\agner-instruction-tables.pdf",
+                      "not_modified":  true,
+                      "bytes":  2248996,
+                      "sha256":  "6b9b58d1177884f9dcb5b88fbb4ac43135565a4295e76101464d1a5d286fe25a",
+                      "valid_pdf_header":  true,
+                      "quarantine":  false,
+                      "reason":  "PDF header present"
+                  },
+                  {
+                      "source":  "C:\\Users\\marco\\Documents\\GitHub\\ASM Files\\docs\\asm-ref\\agner-optimizing-assembly.pdf",
+                      "not_modified":  true,
+                      "bytes":  1091275,
+                      "sha256":  "7d91f65300cb2d149fc972546d69e4fcbdccce6db15127fdc3466e04313f173e",
+                      "valid_pdf_header":  true,
+                      "quarantine":  false,
+                      "reason":  "PDF header present"
+                  },
+                  {
+                      "source":  "C:\\Users\\marco\\Documents\\GitHub\\ASM Files\\docs\\asm-ref\\sysv-amd64-abi.pdf",
+                      "not_modified":  true,
+                      "bytes":  2535,
+                      "sha256":  "c85ac35e24bfb6fcb98518b4f036ee1db2154488fc475916fda5be1bdec354e3",
+                      "valid_pdf_header":  false,
+                      "quarantine":  true,
+                      "reason":  "starts with HTML document, not %PDF-"
+                  }
+              ]
+}
