@@ -9,6 +9,8 @@ pub mod mutator;
 pub mod search;
 pub mod sort;
 pub mod preview;
+pub mod navigation;
+pub mod session;
 
 pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewInspector, PreviewKind, Previewer};
 pub use error::{FsError, FsResult};
@@ -19,3 +21,4 @@ pub use cache::{CacheStats, EntryCache};
 pub use search::{SearchOptions, search};
 pub use sort::{NaturalSorter, SortField, natural_cmp};
 pub use preview::{Preview, hex_dump};
+pub use navigation::{ExplorerState, Tab, breadcrumb_label};
