@@ -18,15 +18,42 @@ fn main() -> ExitCode {
         }
         Some("--gui") => {
             let path = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| ".".to_owned())));
-            let mut native_options = eframe::NativeOptions::default();
-            native_options.viewport = native_options.viewport.with_inner_size(eframe::egui::vec2(1180.0, 760.0)).with_min_inner_size(eframe::egui::vec2(900.0, 560.0));
-            match eframe::run_native("ASMFiles Explorer", native_options, Box::new(move |_cc| Ok(Box::new(asmfiles::gui::ExplorerApp::new(path))))) {
+            #[cfg(windows)]
+            match asmfiles::win32::run(path) {
                 Ok(()) => ExitCode::SUCCESS,
-                Err(error) => { eprintln!("GUI startup failed: {error}"); ExitCode::from(1) }
+                Err(error) => { eprintln!("Win32 GUI startup failed: {error}"); ExitCode::from(1) }
+            }
+            #[cfg(not(windows))]
+            {
+                #[cfg(feature = "egui")]
+                {
+                    let mut native_options = eframe::NativeOptions::default();
+                    native_options.viewport = native_options.viewport.with_inner_size(eframe::egui::vec2(1180.0, 760.0)).with_min_inner_size(eframe::egui::vec2(900.0, 560.0));
+                    match eframe::run_native("ASMFiles Explorer", native_options, Box::new(move |_cc| Ok(Box::new(asmfiles::gui::ExplorerApp::new(path))))) {
+                        Ok(()) => ExitCode::SUCCESS,
+                        Err(error) => { eprintln!("GUI startup failed: {error}"); ExitCode::from(1) }
+                    }
+                }
+                #[cfg(not(feature = "egui"))]
+                { let _ = path; eprintln!("No GUI backend is enabled on this target; use --cli or enable feature egui"); ExitCode::from(2) }
             }
         }
+        Some("--gui-egui") => {
+            #[cfg(feature = "egui")]
+            {
+                let path = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| ".".to_owned())));
+                let mut native_options = eframe::NativeOptions::default();
+                native_options.viewport = native_options.viewport.with_inner_size(eframe::egui::vec2(1180.0, 760.0)).with_min_inner_size(eframe::egui::vec2(900.0, 560.0));
+                match eframe::run_native("ASMFiles Explorer (egui)", native_options, Box::new(move |_cc| Ok(Box::new(asmfiles::gui::ExplorerApp::new(path))))) {
+                    Ok(()) => ExitCode::SUCCESS,
+                    Err(error) => { eprintln!("egui GUI startup failed: {error}"); ExitCode::from(1) }
+                }
+            }
+            #[cfg(not(feature = "egui"))]
+            { eprintln!("egui backend was not built; rebuild with --features egui"); ExitCode::from(2) }
+        }
         Some("--help") | None => {
-            println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>\n  asmfiles --bench <path>\n  asmfiles --gui [path]");
+            println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>\n  asmfiles --bench <path>\n  asmfiles --gui [path] (Win32 ComCtl32)\n  asmfiles --gui-egui [path] (optional eframe/glow)");
             ExitCode::SUCCESS
         }
         Some("--metrics") => {
