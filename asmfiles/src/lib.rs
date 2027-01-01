@@ -11,6 +11,8 @@ pub mod sort;
 pub mod preview;
 pub mod navigation;
 pub mod session;
+pub mod keymap;
+pub mod ui;
 
 pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewInspector, PreviewKind, Previewer};
 pub use error::{FsError, FsResult};
@@ -22,3 +24,5 @@ pub use search::{SearchOptions, search};
 pub use sort::{NaturalSorter, SortField, natural_cmp};
 pub use preview::{Preview, hex_dump};
 pub use navigation::{ExplorerState, Tab, breadcrumb_label};
+pub use keymap::{Command, COMMANDS, filter as filter_commands, shortcut};
+pub use ui::{Dialog, UiModel, ViewMode};
