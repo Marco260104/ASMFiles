@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="ASMFiles" Language="1033" Version="0.1.0" Manufacturer="ASMFiles" UpgradeCode="8D9B0E6F-2E55-4DEE-9A52-96EE7A52D901">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of ASMFiles is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder" Name="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="ASMFiles">
+          <Component Id="AsmFilesExe" Guid="7A4E0B65-4C48-42D6-9B98-4C8D2B52D001" Win64="yes">
+            <File Id="AsmFilesExeFile" Source="..\asmfiles\target\release\asmfiles.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="AsmFilesDocs" Guid="7A4E0B65-4C48-42D6-9B98-4C8D2B52D002" Win64="yes">
+            <File Id="AsmFilesReadme" Source="..\asmfiles\README.md" Name="ASMFiles-README.md" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="ProductFeature" Title="ASMFiles" Level="1">
+      <ComponentRef Id="AsmFilesExe" />
+      <ComponentRef Id="AsmFilesDocs" />
+    </Feature>
+  </Product>
+</Wix>
