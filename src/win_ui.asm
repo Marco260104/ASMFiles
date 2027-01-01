@@ -8,6 +8,7 @@ extern MoveWindow:proc
 extern SendMessageW:proc
 extern SetBkColor:proc
 extern SetTextColor:proc
+extern GetDlgItem:proc
 extern FillRect:proc
 extern CreateSolidBrush:proc
 extern CreateFontW:proc
@@ -15,6 +16,7 @@ extern DeleteObject:proc
 extern GetClientRect:proc
 extern GetStockObject:proc
 extern explorer_feed_directory:proc
+extern preview_configure:proc
 
 WM_SETFONT equ 48
 WS_CHILD equ 40000000h
@@ -226,31 +228,20 @@ no_font:
     mov rcx,[rbp-40]
     mov rdx,[rbp-48]
     call explorer_feed_directory
+    mov rcx,[rbp-40]         ; report view
+    mov rdx,[rbp-48]         ; status child handle
+    ; Save native preview HWND for WM_NOTIFY from main. The Jonathan notification
+    ; handler looks up the status widget when printing the selected row number.
+    mov rcx,[rbp-8]
+    mov edx,0E003h
+    call GetDlgItem
+    mov rcx,rax
+    xor edx,edx
+    call preview_configure
     ; entry: this stores handles into caller-owned UI block
     add rsp,70h
     pop rbp
     ret
 win_ui_init ENDP
 END
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

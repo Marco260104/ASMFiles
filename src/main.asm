@@ -16,6 +16,7 @@ extern win_ui_init:proc
 extern SetTextColor:proc
 extern SetBkColor:proc
 extern PostQuitMessage:proc
+extern preview_notify:proc
 .data
 className dw 'A','S','M','F','i','l','e','s','N','a','t','i','v','e','W','i','n','d','o','w',0
 windowTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
@@ -31,11 +32,18 @@ wnd_proc PROC
     mov [rbp-16],rdx
     mov [rbp-24],r8
     mov [rbp-32],r9
+    cmp edx,4Eh
+    je wnd_notify
     cmp edx,138h
     je wnd_static_color
     cmp edx,2
     je wnd_destroy
     call DefWindowProcW
+    jmp wnd_return
+wnd_notify:
+    mov rcx,[rbp-24]         ; wParam = HWND of notifying control
+    mov rdx,[rbp-32]         ; lParam = NMHDR (same UI thread)
+    call preview_notify
     jmp wnd_return
 wnd_static_color:
     mov rcx,[rbp-24]
