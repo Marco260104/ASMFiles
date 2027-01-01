@@ -17,6 +17,7 @@ pub mod metrics;
 pub mod identity;
 pub mod bridge;
 pub mod gui;
+pub mod theme;
 
 pub use contracts::{CancellationToken, Entry, EntryKind, EntrySorter, FileSystem, PreviewInspector, PreviewKind, Previewer};
 pub use error::{FsError, FsResult};
