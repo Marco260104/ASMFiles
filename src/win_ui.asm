@@ -31,6 +31,7 @@ SW_SHOW equ 5
 
 .data
 staticClass dw 'S','T','A','T','I','C',0
+uiFontFace dw 'S','e','g','o','e',' ','U','I',0
 editClass dw 'E','D','I','T',0
 listClass dw 'S','y','s','L','i','s','t','V','i','e','w','3','2',0
 sidebarText dw 'H','o','m','e',13,10,'F','a','v','o','r','i','t','e','s',13,10,'T','h','i','s',' ','P','C',13,10,'N','e','t','w','o','r','k',0
@@ -134,6 +135,11 @@ win_ui_init PROC
     mov r8d,10020h
     mov r9d,10020h
     call SendMessageW
+    mov rcx,[rbp-40]
+    mov edx,4134                    ; LVM_SETTEXTBKCOLOR: row background
+    xor r8d,r8d
+    mov r9d,001F1514h
+    call SendMessageW
     mov ecx,17
     call GetStockObject
     mov qword ptr [fontBody],rax
@@ -148,7 +154,7 @@ no_font:
     ; Column 0: zero-mask width is retained on native v6 controls. Title set next.
     mov rcx,[rbp-40]
     mov dword ptr [listColumns],2
-    mov dword ptr [listColumns+8],300
+    mov dword ptr [listColumns+8],200
     xor r8d,r8d
     mov edx,4123
     lea r9,listColumns
@@ -157,21 +163,21 @@ no_font:
     ; Column 1: kind
     mov rcx,[rbp-40]
     mov dword ptr [listColumns],2
-    mov dword ptr [listColumns+8],160
+    mov dword ptr [listColumns+8],120
     xor r8d,r8d
     mov edx,4123
     lea r9,listColumns
     call SendMessageW
     mov rcx,[rbp-40]
     mov dword ptr [listColumns],2
-    mov dword ptr [listColumns+8],110
+    mov dword ptr [listColumns+8],100
     xor r8d,r8d
     mov edx,4123
     lea r9,listColumns
     call SendMessageW
     mov rcx,[rbp-40]
     mov dword ptr [listColumns],2
-    mov dword ptr [listColumns+8],110
+    mov dword ptr [listColumns+8],280
     xor r8d,r8d
     mov edx,4123
     lea r9,listColumns
@@ -238,10 +244,61 @@ no_font:
     mov rcx,rax
     xor edx,edx
     call preview_configure
+    mov rcx,[rbp-8]
+    call apply_ui_font
     ; entry: this stores handles into caller-owned UI block
     add rsp,70h
     pop rbp
     ret
 win_ui_init ENDP
+apply_ui_font PROC
+    ; Create a readable native UI font; apply to all four child controls.
+    push rbp
+    mov rbp,rsp
+    sub rsp,110h
+    mov [rbp-8],rcx
+    mov ecx,-17
+    xor edx,edx
+    xor r8d,r8d
+    xor r9d,r9d
+    mov dword ptr [rsp+20h],400
+    mov dword ptr [rsp+28h],0
+    mov dword ptr [rsp+30h],0
+    mov dword ptr [rsp+38h],0
+    mov dword ptr [rsp+40h],1
+    mov dword ptr [rsp+48h],0
+    mov dword ptr [rsp+50h],0
+    mov dword ptr [rsp+58h],5
+    mov dword ptr [rsp+60h],0
+    lea rax,uiFontFace
+    mov qword ptr [rsp+68h],rax
+    call CreateFontW
+    test rax,rax
+    jz font_done
+    mov qword ptr [fontBody],rax
+    xor ecx,ecx
+font_loop:
+    cmp ecx,4
+    jae font_done
+    mov [rbp-16],ecx
+    mov edx,0E001h
+    add edx,ecx
+    mov rcx,[rbp-8]
+    call GetDlgItem
+    test rax,rax
+    jz font_next
+    mov rcx,rax
+    mov edx,48
+    mov r8,qword ptr [fontBody]
+    mov r9d,1
+    call SendMessageW
+font_next:
+    mov ecx,[rbp-16]
+    inc ecx
+    jmp font_loop
+font_done:
+    add rsp,110h
+    pop rbp
+    ret
+apply_ui_font ENDP
 END
-
