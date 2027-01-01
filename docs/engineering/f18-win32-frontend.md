@@ -44,3 +44,16 @@ The final artifact after `cargo build --offline --no-default-features --release`
 ## Validation status
 
 `cargo test --offline --no-default-features --workspace` and `cargo clippy --offline --no-default-features --workspace --all-targets -- -D warnings` passed for the native-only build. The default-feature build was also checked. Manual visual validation of the Win32 window and full CRUD/dialog interactions is still required on a desktop with foreground input access. The current `WM_CONTEXTMENU` branch is only a status hint; the ListView dialog bridges are implemented as scaffolding and must not be described as a complete native explorer UI yet.
+
+## Final merged artifact measurement (N=4)
+
+After merge `efeb211`, `cargo build --offline --no-default-features --workspace --release` produced a 302,080-byte binary (SHA-256 `7C92AFBC92ACA331C2B41410374378021BD96BDA2BFD916CC69F4F6C5308D02A`). `--gui` probe results:
+
+| Run | WS 500 ms | Private 500 ms | Handles 500 ms | WS 1.5 s | WS 3 s | GL modules |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 11,890,688 | 1,798,144 | 131 | 11,894,784 | 14,221,312 | none |
+| 2 | 9,699,328 | 1,622,016 | 111 | 11,911,168 | 11,911,168 | none |
+| 3 | 11,001,856 | 1,687,552 | 128 | 11,894,784 | 11,894,784 | none |
+| 4 | 10,895,360 | 1,695,744 | 128 | 11,948,032 | 11,948,032 | none |
+
+A separate `--cli` probe peaked at 4,218,880 bytes WorkingSet in this final merged artifact. The earlier `nvoglv64.dll` and `OPENGL32.dll` mappings were absent in all four `--gui` runs.
