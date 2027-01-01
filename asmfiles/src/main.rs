@@ -16,8 +16,15 @@ fn main() -> ExitCode {
             println!("asmfiles {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
+        Some("--gui") => {
+            let path = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| ".".to_owned())));
+            match eframe::run_native("ASMFiles Explorer", eframe::NativeOptions::default(), Box::new(move |_cc| Ok(Box::new(asmfiles::gui::ExplorerApp::new(path))))) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => { eprintln!("GUI startup failed: {error}"); ExitCode::from(1) }
+            }
+        }
         Some("--help") | None => {
-            println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>\n  asmfiles --bench <path>");
+            println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>\n  asmfiles --bench <path>\n  asmfiles --gui [path]");
             ExitCode::SUCCESS
         }
         Some("--command") => {
