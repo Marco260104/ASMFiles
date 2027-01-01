@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Root)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Root).Path
-$verify = & (Join-Path $root 'tools\verify-native.ps1') -Exe (Join-Path $root 'dist\asmfiles-native.exe') -Root $root
+$verify = & (Join-Path $root 'tools\verify-native.ps1') -Exe (Join-Path $root 'dist\asmfiles-native.exe') -Root $root -BindSources
 if ($verify.Gate -ne 'PASS') { throw "verify-native gate failed: $($verify | Out-String)" }
 # Stage in build; preserve the existing dist tree until archive checks succeed.
 $stage = Join-Path $root 'build\package-stage'

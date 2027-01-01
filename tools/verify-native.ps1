@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Exe, [Parameter(Mandatory=$true)][string]$Root)
+param([Parameter(Mandatory=$true)][string]$Exe, [Parameter(Mandatory=$true)][string]$Root, [switch]$BindSources)
 $ErrorActionPreference = 'Stop'
 $path = (Resolve-Path -LiteralPath $Exe).Path
 $root = (Resolve-Path -LiteralPath $Root).Path
@@ -24,6 +24,28 @@ $product = Get-ChildItem -LiteralPath (Join-Path $root 'src'), (Join-Path $root 
 $asmBytes = ($product | Where-Object { $_.Extension -eq '.asm' } | Measure-Object Length -Sum).Sum
 $rsBytes = ($product | Where-Object { $_.Extension -eq '.rs' } | Measure-Object Length -Sum).Sum
 if ($null -eq $rsBytes) { $rsBytes = 0 }
+if ($BindSources) {
+    $receiptPath = Join-Path $root 'build\build-provenance.json'
+    if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) { throw 'Missing build provenance receipt; rebuild with build-native.ps1' }
+    $receiptHashPath = Join-Path $root 'build\build-provenance.sha256'
+    if (-not (Test-Path -LiteralPath $receiptHashPath -PathType Leaf)) { throw 'Missing build provenance checksum file' }
+    $receiptDigest = (Get-FileHash -LiteralPath $receiptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $recordedDigest = ((Get-Content -LiteralPath $receiptHashPath -Raw).Trim() -split '\s+')[0]
+    if ($receiptDigest -cne $recordedDigest) { throw 'Build provenance receipt checksum mismatch' }
+    $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    $exeHash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($receipt.schema -ne 1 -or $receipt.executableSha256 -cne $exeHash) { throw 'Executable differs from the recorded successful build' }
+    $expected = @{}
+    foreach ($entry in $receipt.inputs) { $expected[[string]$entry.path] = [string]$entry.sha256 }
+    $actualItems = @($product | ForEach-Object { $_ | Out-Null; $_ })
+    $actualPaths = @()
+    foreach ($item in $product) {
+        $relative = ($item.FullName.Substring($root.Length + 1) -replace "\\","/")
+        $actualPaths += $relative
+        if (-not $expected.ContainsKey($relative) -or $expected[$relative] -cne (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) { throw "Active source differs from build receipt: $relative" }
+    }
+    if ($actualPaths.Count -ne $expected.Count) { throw 'Source file set differs from build receipt' }
+}
 $total = ($product | Measure-Object Length -Sum).Sum
 $ratio = [math]::Round(($asmBytes / $total) * 100, 2)
 [pscustomobject]@{ Exe=$path; Bytes=$bytes.Length; Sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash; Machine=('0x{0:X4}' -f $machine); Sections=($sections -join ','); RwxSections=$rwx; ActiveAsmBytes=$asmBytes; ActiveRsBytes=$rsBytes; ActiveSourceBytes=$total; AsmRatioPercent=$ratio; Gate=if ($rwx -eq 0 -and $rsBytes -eq 0 -and $ratio -ge 90) { 'PASS' } else { 'FAIL' } }

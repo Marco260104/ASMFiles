@@ -57,5 +57,18 @@ $args = @('/nologo', '/SUBSYSTEM:WINDOWS', '/MACHINE:X64', '/ENTRY:mainCRTStartu
 if ($LASTEXITCODE -ne 0) { throw 'link failed' }
 $audit = Join-Path $root 'tools\compiler_audit.ps1'
 if (Test-Path -LiteralPath $audit) { & $audit -Root $root; if ($LASTEXITCODE -ne 0) { throw 'compiler audit failed' } }
+$inputs = @()
+foreach ($rel in @('src','tests')) {
+    $base = Join-Path $root $rel
+    foreach ($item in (Get-ChildItem -LiteralPath $base -Recurse -File)) {
+        $relative = ($item.FullName.Substring($root.Length + 1) -replace "\\","/")
+        $inputs += [ordered]@{ path=$relative; sha256=(Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+    }
+}
+$receipt = [ordered]@{ schema=1; executableSha256=(Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant(); inputs=$inputs }
+$receiptPath = Join-Path $build 'build-provenance.json'
+$receipt | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $receiptPath -Encoding UTF8
+$receiptHash = (Get-FileHash -LiteralPath $receiptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -LiteralPath (Join-Path $build 'build-provenance.sha256') -Value "$receiptHash  build-provenance.json" -Encoding ASCII
 Write-Output "output=$out"
 Get-FileHash -LiteralPath $out -Algorithm SHA256
