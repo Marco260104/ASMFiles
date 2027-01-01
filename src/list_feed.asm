@@ -21,6 +21,7 @@ wildcardPath dw 520 dup(0)
 findBuffer dw 592 dup(0)
 rowBuffer dw 520 dup(0)
 kindBuffer dw 16 dup(0)
+sizeBuffer dw 32 dup(0)
 kindDir dw 'F','o','l','d','e','r',0
 kindFile dw 'F','i','l','e',0
 statusLiteral dw 'L','o','c','a','l',' ','f','o','l','d','e','r',0
@@ -184,6 +185,37 @@ skip_snapshot:
     xor r8d,r8d
     lea r9,lvItem
     call SendMessageW
+    ; Populate kind and byte-size subitems after inserting the name cell.
+    mov rax,qword ptr [countTotal]
+    mov dword ptr [lvItem+4],eax
+    mov dword ptr [lvItem+8],1
+    lea rdx,kindBuffer
+    mov qword ptr [lvItem+24],rdx
+    mov dword ptr [lvItem+32],16
+    mov rcx,qword ptr [listWindow]
+    mov edx,LVM_SETITEMTEXTW
+    mov r8d,eax
+    lea r9,lvItem
+    call SendMessageW
+    lea rdx,sizeBuffer
+    mov word ptr [rdx],0
+    mov rcx,qword ptr [slotPtr]
+    test dword ptr [rcx+232],FILE_ATTRIBUTE_DIRECTORY
+    jnz size_ready
+    mov r8,qword ptr [rcx+248]
+    call decimal_size
+size_ready:
+    mov rax,qword ptr [countTotal]
+    mov dword ptr [lvItem+4],eax
+    mov dword ptr [lvItem+8],2
+    lea rdx,sizeBuffer
+    mov qword ptr [lvItem+24],rdx
+    mov dword ptr [lvItem+32],32
+    mov rcx,qword ptr [listWindow]
+    mov edx,LVM_SETITEMTEXTW
+    mov r8d,eax
+    lea r9,lvItem
+    call SendMessageW
     ; Native list state stays valid across these same-thread W notifications.
     inc qword ptr [countTotal]
     ; Keep cacheCount as the snapshot count even after the list reaches a cap.
@@ -237,9 +269,41 @@ lookup_done:
     pop rbp
     ret
 explorer_row_lookup ENDP
+
+decimal_size PROC
+    ; r8=qword byte count; writes a NUL-terminated decimal string to sizeBuffer.
+    lea r9,sizeBuffer
+    test r8,r8
+    jnz dec_nonzero
+    mov word ptr [r9],'0'
+    mov word ptr [r9+2],0
+    ret
+dec_nonzero:
+    mov r11d,24
+    mov r10d,10
+    mov rax,r8
+dec_digits:
+    xor edx,edx
+    div r10
+    add dl,'0'
+    mov word ptr [r9+r11*2],dx
+    dec r11d
+    test rax,rax
+    jnz dec_digits
+    inc r11d
+    xor ecx,ecx
+dec_copy:
+    mov ax,word ptr [r9+r11*2]
+    mov word ptr [r9+rcx*2],ax
+    test ax,ax
+    jz dec_done
+    inc r11d
+    inc ecx
+    jmp dec_copy
+dec_done:
+    ret
+decimal_size ENDP
 END
-
-
 
 
 

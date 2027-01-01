@@ -85,3 +85,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 - check-package.ps1 now limits compressed archive to 32 MiB and each entry to 16 MiB, and requires README to label the supplied build an incomplete prototype with local three-row scope. package-native.ps1 writes that statement. Test scratch archive built by updated package passed (5195 bytes); old README and synthetic ready-for-production README rejected; oversize-entry ZIP rejected. These checks are archive-metadata guards, not proof of complete features or freedom from defects.
 - No package produced in main dist; tools/docs only, no active executable change. Existing binary remains SHA-256 724ACA1F35D63E4C7004993E79C256E20741973F52A5E07F126509D2D5ED375F; bound verifier and source unchanged. Objective still active.
 
+
+### Round 34-35 native kind and byte-size subitems
+
+- list_feed now populates native ListView subitems after inserting each name: Kind displays File/Folder, Size displays decimal byte count for files and blank for directories. Direct cross-process native LVM_GETITEMTEXTW diagnostic verified three rows: asmfiles-native.exe/File/82432, compiler-warnings.txt/File/2627, native-portable/Folder/blank; values agree with current directory metadata. Existing row selection names and preview unaffected. Header labels remain hidden/unverified; this improves cells, not a complete explorer.
+- Build provenance-bound PE gate PASS, active ASM96.27%, no Rust/RWX, executable SHA-256 63A22F686BC015FEEF38B4300BE18791C866E06CF5CFCFE9E065D763D6B12E56. Core contract remains PASS. N=4 fresh processes rows3, selected native-portable rows2? status last preview as above; handles144, private~1.84MB, WS~12.7MB. No root dist ZIP generated.
