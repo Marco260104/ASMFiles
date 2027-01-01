@@ -40,3 +40,8 @@
 - The header labels and type subitem path still need separate validation: the title-bearing variant and the SETITEMTEXT subitem path were not retained in the stable result. Experimental drafts remain only under build, not active source. The verified path deliberately leaves those out to retain stability.
 - Four fresh launches remained alive for 2 seconds with real ASMFiles Native title, 144 handles, WS 13,307,904..13,320,192 bytes, private 1,916,928..1,929,216 bytes, and four rows/four columns [110,110,160,300]. This is a static listing footprint, not a complete explorer or folder-interaction measurement.
 - PE verification after the feeder: 31,057 ASM bytes / 32,738 active bytes = 94.87%, zero Rust, AMD64, four sections, zero RWX; compiler audit reports 13 heuristic warnings. Quarantine reference PDF SHA-256 hashes unchanged. No portable ZIP regenerated.
+
+## Round 11: preview interaction deliberately not wired
+
+- Re-verified the clean 5897246 tree and built executable four times: the static local directory list stays alive for 2 s with four rows and column widths [110,110,160,300], real title, 144 handles and WS 13,307,904..13,336,576 bytes. The 94.91% ASM ratio gate passes. The preview remains instructional text; no selected-row content, file reading or header-title changes were promoted after stability checks failed.
+- Current limitations are unchanged: static startup folder only, blank report column titles, empty type columns, no path entry, keyboard/mouse navigation, preview content, portable package, final memory-harness integration or complete explorer. Experimental preview and header drafts stay under build only; no new release artifact was produced.
