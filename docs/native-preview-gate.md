@@ -64,3 +64,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - Desktop mouse_event double-click did invoke a scratch navigation handler and changed path status to dist\native-portable (GetParent root message + deferred feed), unlike posted-message experiments. However the table still offered parent entries while the status claimed the child directory; extra scratch path/handler changes were not safe to ship. All active navigation additions removed and stable commit fad5a77 remains sources; no release ZIP produced.
 - Clean rebuild PE gate PASS active ASM96.13%,0 Rust/RWX; three real entries and directory status confirmed; core contract PASS. PDF hashes unchanged. Need assertion that newly enumerated row names belong to requested directory before promoting navigation again.
+
+### Round 28 verified packaging staging workflow
+
+- package-native.ps1 now creates the ZIP in a build-local candidate directory, invokes check-package.ps1, and only moves the archive to dist\asmfiles-native-portable.zip when the structured result Gate is PASS. Changed check-package.ps1 to emit a plain object instead of Format-List so callers can reliably inspect Gate. Failure does not delete or replace existing destination archive.
+- Tested in build/package-fixture-root only with current verified executable. Candidate ZIP 5142 bytes, SHA-256 47BD6A68D168E5730D9C0F9BFC870B78A5DDA4A04277C82747CC8A73013399A7, manifest matched executable SHA-256 8121973B3ED4E965B265C1A9D2CB478AB9A73D40AD8506CA44E468752E746FFC. Simulated verifier failure in fixture kept existing archive hash unchanged. Main dist contains no ZIP and its stale native-portable directory unchanged. This is packaging workflow validation, not a final release or completed GUI.

@@ -31,5 +31,5 @@ try {
     if ($actual -cne $expected) { throw 'Archive executable hash differs from checksums.sha256' }
     $source = (Get-FileHash -LiteralPath (Join-Path $root 'dist\asmfiles-native.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actual -cne $source) { throw 'Archive executable is stale relative to current dist executable' }
-    [pscustomobject]@{ Gate='PASS'; Archive=$zip; Sha256=$actual; Entry='asmfiles-native.exe'; MatchingSource=$true } | Format-List
+    [pscustomobject]@{ Gate='PASS'; Archive=$zip; Sha256=$actual; Entry='asmfiles-native.exe'; MatchingSource=$true }
 } finally { $arc.Dispose() }
