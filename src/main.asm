@@ -15,6 +15,8 @@ extern LoadCursorW:proc
 extern DwmSetWindowAttribute:proc
 extern ExitProcess:proc
 extern InitCommonControlsEx:proc
+extern GetLastError:proc
+
 
 WM_DESTROY equ 2
 WS_OVERLAPPEDWINDOW equ 00CF0000h
@@ -29,6 +31,7 @@ className dw 'A','s','m','F','i','l','e','s','N','a','t','i','v','e','W','i','n'
 windowTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
 errTitle dw 'A','S','M','F','i','l','e','s',' ','N','a','t','i','v','e',0
 errMsg dw 'W','i','n','3','2',' ','s','t','a','r','t','u','p',' ','f','a','i','l','e','d',0
+
 windowHandle qword 0
 
 .code
@@ -36,43 +39,51 @@ PUBLIC mainCRTStartup
 mainCRTStartup PROC
     push rbp
     mov rbp, rsp
-    sub rsp, 120h
+    sub rsp, 160h
+    lea rax, [rbp-40h]
+    mov dword ptr [rax], 8
+    mov dword ptr [rax+4], 1
+    mov rcx, rax
+    call InitCommonControlsEx
     xor ecx, ecx
     call GetModuleHandleW
     mov [rbp-8], rax
-    lea rcx, [rbp-40h]
-    mov dword ptr [rcx], 8
-    mov dword ptr [rcx+4], 1
-    call InitCommonControlsEx
-    xor edx, edx
-    mov ecx, 0
+    xor ecx, ecx
+    mov edx, 32512
     call LoadCursorW
     mov [rbp-16], rax
-    ; WNDCLASSEXW at [rbp-0C0h]
-    lea rdi, [rbp-0C0h]
-    mov qword ptr [rdi+0], 80
-    mov dword ptr [rdi+8], 0
-    lea rax, wnd_proc
+     ; WNDCLASSEXW: cbSize 0, style 4, wndproc 8, clsExtra 16, wndExtra 20, instance 24, icon 32, cursor 40, brush 48, menu 56, class 64, iconSmall 72.
+    lea rdi, [rbp-0E0h]
+    xor eax, eax
+    mov qword ptr [rdi+0], rax
+    mov qword ptr [rdi+8], rax
     mov qword ptr [rdi+16], rax
-    mov qword ptr [rdi+24], 0
-    mov qword ptr [rdi+32], 0
-    mov rax, [rbp-8]
+    mov qword ptr [rdi+24], rax
+    mov qword ptr [rdi+32], rax
     mov qword ptr [rdi+40], rax
-    mov qword ptr [rdi+48], 0
-    mov rax, [rbp-16]
+    mov qword ptr [rdi+48], rax
     mov qword ptr [rdi+56], rax
-    mov qword ptr [rdi+64], 0
-    lea rax, className
+    mov qword ptr [rdi+64], rax
     mov qword ptr [rdi+72], rax
+    mov dword ptr [rdi+0], 80
+    lea rax, wnd_proc
+    mov qword ptr [rdi+8], rax
+    mov rax, [rbp-8]
+    mov qword ptr [rdi+24], rax
+    mov rax, [rbp-16]
+    mov qword ptr [rdi+40], rax
+    lea rax, className
+    mov qword ptr [rdi+64], rax    ; cbClsExtra is DWORD at offset 16, cbWndExtra is DWORD at offset 20.
     mov rcx, rdi
     call RegisterClassExW
     test rax, rax
     jz fatal
+registered:
     xor ecx, ecx
     lea rdx, className
     lea r8, windowTitle
     mov r9d, WS_OVERLAPPEDWINDOW
-    sub rsp, 50h
+    sub rsp, 70h
     mov qword ptr [rsp+20h], CW_USEDEFAULT
     mov qword ptr [rsp+28h], CW_USEDEFAULT
     mov qword ptr [rsp+30h], CW_USEDEFAULT
@@ -83,15 +94,15 @@ mainCRTStartup PROC
     mov qword ptr [rsp+50h], rax
     mov qword ptr [rsp+58h], 0
     call CreateWindowExW
-    add rsp, 50h
+    add rsp, 70h
     mov windowHandle, rax
     test rax, rax
     jz fatal
     mov rcx, rax
-    mov edx, 1042
+    mov edx, 20
     mov r8d, 4
     lea r9, [rbp-24]
-    mov [rbp-24], r8d
+    mov dword ptr [rbp-24], 1
     call DwmSetWindowAttribute
     mov rcx, windowHandle
     mov edx, SW_SHOWNORMAL
@@ -118,6 +129,10 @@ clean_exit:
     xor ecx, ecx
     call ExitProcess
 fatal:
+    call GetLastError
+    mov dword ptr [rbp-28], eax
+fatal_error:
+    ; MessageBoxW(0, message, title, MB_ICONERROR|MB_OK)
     xor ecx, ecx
     lea rdx, errTitle
     lea r8, errMsg
@@ -153,6 +168,11 @@ wnd_done:
     ret
 wnd_proc ENDP
 END
+
+
+
+
+
 
 
 
