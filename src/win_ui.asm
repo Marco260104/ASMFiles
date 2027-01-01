@@ -14,6 +14,7 @@ extern CreateFontW:proc
 extern DeleteObject:proc
 extern GetClientRect:proc
 extern GetStockObject:proc
+extern explorer_feed_directory:proc
 
 WM_SETFONT equ 48
 WS_CHILD equ 40000000h
@@ -141,7 +142,8 @@ win_ui_init PROC
     mov edx,WM_SETFONT
     mov r9d,1
     call SendMessageW
-no_font:    ; Column 0: zero-mask width is retained on native v6 controls. Title set next.
+no_font:
+    ; Column 0: zero-mask width is retained on native v6 controls. Title set next.
     mov rcx,[rbp-40]
     mov dword ptr [listColumns],2
     mov dword ptr [listColumns+8],300
@@ -178,10 +180,11 @@ no_font:    ; Column 0: zero-mask width is retained on native v6 controls. Titl
     mov qword ptr [listData+24],rax
     mov dword ptr [listData+32],400
     mov rcx,[rbp-40]
-    mov edx,4173
+    mov edx,104Dh
     xor r8d,r8d
     lea r9,listData
-    call SendMessageW    ; preview panel
+    call SendMessageW
+    ; preview panel
     xor ecx,ecx
     lea rdx,[staticClass]
     lea r8,[previewText]
@@ -219,13 +222,18 @@ no_font:    ; Column 0: zero-mask width is retained on native v6 controls. Titl
     mov qword ptr [rsp+50h],rax
     call CreateWindowExW
     add rsp,50h
+    mov [rbp-48],rax
+    mov rcx,[rbp-40]
+    mov rdx,[rbp-48]
+    call explorer_feed_directory
     ; entry: this stores handles into caller-owned UI block
-    ; rdx pointer was consumed; rectangle geometry is applied by main.
     add rsp,70h
     pop rbp
     ret
 win_ui_init ENDP
 END
+
+
 
 
 
