@@ -49,3 +49,8 @@ The promoted executable still shows only a selected basename in the preview Stat
 
 - compiler_main now requires full UTF-16 option names --strict and --package, rejects near-misses (--strictly, --packages, --s) and returns mask 0 for a null argv pointer. tests/core_contract_entry.asm gained native process cases for these boundaries while retaining known positive flag combined and allocator lifecycle checks. tools/core-check.ps1 reports exit 0. This is still a policy parser contract only; no codegen/compiler integration claimed.
 - Product GUI unchanged from aec5ca4; its link excludes compiler.asm. PE gate PASS, 96.01% active ASM including tests, 0 Rust/RWX, exe 81920 bytes SHA-256 349830092BEE26C251E0A7B4F7870CC9A7F36CE9BB4B4AB8ACAF49B8C5B4A765.
+
+### Round 24 tracked allocation capacity contract
+
+- guard_alloc now prescans its 64-slot table before HeapAlloc and returns zero explicitly when full, without reserving an untracked heap block. Frame reserve corrected to 50h with requested size and slot index in local bytes above the 32-byte shadow area. Harness fills 64 blocks, rejects 65th, checks live=64 and cumulative bytes2256, frees every block and verifies reuse; then repeats pre-existing policy, double-free rejection and allocation accounting checks. tools/core-check.ps1 passes.
+- These tests cover guard-owned allocation calls only (max64 live); they do not prove behavior of arbitrary Win32 heap callers or GUI memory safety beyond observed N=4 runs. GUI unchanged, three real rows; PE gate PASS, active ASM96.13%, no Rust/RWX; executable81920 bytes SHA-256 63DD3747811F3E7E09096B5A72B1B4FBDA1EEA48E6D16F3E4DDAFE7E0AE70CA4.

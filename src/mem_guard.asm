@@ -24,9 +24,20 @@ guard_init ENDP
 
 PUBLIC guard_alloc
 guard_alloc PROC
-    ; rcx=size; rax=zeroed block or zero. Caller owns the block.
-    sub rsp, 48h
+    ; rcx=size; rax=zeroed tracked block or zero. At most 64 live blocks.
+    sub rsp, 50h
     mov [rsp+30h], ecx              ; Keep the requested size across Win32 calls.
+    lea r10, guard_slots
+    xor r11d, r11d
+guard_prescan:
+    cmp r11d, 64
+    jae guard_table_full             ; full tracking table: reserve nothing
+    cmp qword ptr [r10+r11*8], 0
+    je guard_prescan_done
+    inc r11d
+    jmp guard_prescan
+guard_prescan_done:
+    mov dword ptr [rsp+34h], r11d
     mov rdx, rcx
     mov rcx, guard_heap
     test rcx, rcx
@@ -38,22 +49,18 @@ guard_have_heap:
     call HeapAlloc
     test rax, rax
     jz guard_alloc_done
-    lea r10, guard_slots
-    xor r11d, r11d
-guard_find_slot:
-    cmp r11d, 64
-    jae guard_alloc_done
-    cmp qword ptr [r10+r11*8], 0
-    je guard_store_slot
-    inc r11d
-    jmp guard_find_slot
 guard_store_slot:
+    mov r11d, dword ptr [rsp+34h]
+    lea r10, guard_slots
     mov qword ptr [r10+r11*8], rax
     inc dword ptr guard_live_blocks
     mov edx, [rsp+30h]
     add dword ptr guard_total_alloc, edx
+    jmp guard_alloc_done
+guard_table_full:
+    xor eax,eax                      ; no stale success value on rejection
 guard_alloc_done:
-    add rsp, 48h
+    add rsp, 50h
     ret
 guard_alloc ENDP
 
