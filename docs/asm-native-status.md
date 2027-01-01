@@ -64,3 +64,10 @@ The Rust branch's logical quarantine manifest is historical context; this orphan
 - A delayed USER32.dll access violation remains after roughly 0.6–1.5 s in PowerShell timing samples. Windows Application Error recorded `c0000005`, fault module `USER32.dll`, offset `0x12402`. The prototype is therefore **not release-ready**; the packaged ZIP from this pass must not be presented as a functional explorer.
 - `compiler.asm` policy core, compiler audit script, memory-guard harness, native UI helper and modular ASM sources are present and compile. Warning audit reports 14 heuristic warnings (callee-save, shadow-space and register-width flags); this is a QA gate, not proof of correctness.
 - Last PE audit: 8192 bytes, SHA-256 F657DCB9A5C7D0ACBE01A4FFC6B44E9E3214A1520345CA127FAEAEF876A6346D; AMD64; sections .text,.rdata,.data,.rsrc; zero RWX sections; active ASM ratio 94.28%; zero Rust bytes.
+
+## Isolation pass (goal round 1)
+
+- Reproduced the native startup fault: `User32.dll` access violation at RVA `0x12402` appears after an initial live window/process (roughly 0.8–2.0 seconds depending on timing).
+- Disabled the custom `WM_PAINT`/`WM_CTLCOLORSTATIC` early exits while leaving the class/message loop active; the delayed USER32 fault still occurred. This narrows the remaining fault to control/window callback lifetimes or the common-controls message path, not the custom paint rectangle writes alone.
+- The retained commit `0e5c791` leaves the branch clean and honest. Native prototype source modules, compiler/audit helpers and guard harness remain; the executable and portable ZIP were removed from `dist` after the failed stability gate so they are not offered as usable artifacts.
+- Quarantine hashes remained unchanged and active `.rs` count remains zero.
