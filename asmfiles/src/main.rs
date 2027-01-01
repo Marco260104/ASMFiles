@@ -27,6 +27,11 @@ fn main() -> ExitCode {
             println!("ASMFiles explorer\n  asmfiles --version\n  asmfiles --help\n  asmfiles --cli <path>\n  asmfiles --command <text>\n  asmfiles --bench <path>\n  asmfiles --gui [path]");
             ExitCode::SUCCESS
         }
+        Some("--metrics") => {
+            let events = asmfiles::metrics::event_counters();
+            println!("worker_events={} fs_traversals={} gui_frames={} gui_frame_total_us={} gui_frame_last_us={} gui_frame_max_us={}", events.worker_events, events.fs_traversals, events.gui_frames, events.gui_frame_total_us, events.gui_frame_last_us, events.gui_frame_max_us);
+            ExitCode::SUCCESS
+        }
         Some("--command") => {
             let query = args.get(1).map(String::as_str).unwrap_or_default();
             for (label, command) in filter_commands(query) {

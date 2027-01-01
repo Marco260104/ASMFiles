@@ -16,11 +16,12 @@ pub struct ExplorerApp {
     search_query: String,
     preview: Option<crate::Preview>,
     action_name: String,
+    last_frame: std::time::Instant,
 }
 
 impl ExplorerApp {
     pub fn new(path: PathBuf) -> Self {
-        let mut app = Self { model: UiModel::new(path.clone()), entries: Vec::new(), bus: HeadlessBus::new(), request_id: 0, status: String::from("ready"), search_query: String::new(), preview: None, action_name: String::new() };
+        let mut app = Self { model: UiModel::new(path.clone()), entries: Vec::new(), bus: HeadlessBus::new(), request_id: 0, status: String::from("ready"), search_query: String::new(), preview: None, action_name: String::new(), last_frame: std::time::Instant::now() };
         let id = app.next_id();
         app.request(UiRequest::List { path, request_id: id });
         app
@@ -133,6 +134,10 @@ impl ExplorerApp {
 
 impl eframe::App for ExplorerApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        let now = std::time::Instant::now();
+        let frame_elapsed = now.duration_since(self.last_frame);
+        self.last_frame = now;
+        crate::metrics::record_gui_frame(frame_elapsed);
         self.drain_events();
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
         if ctx.input(|input| input.key_pressed(egui::Key::Escape)) { self.model.dialog = Dialog::None; }

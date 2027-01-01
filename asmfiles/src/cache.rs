@@ -108,4 +108,10 @@ impl EntryCache {
         let inner = self.inner.lock().unwrap_or_else(|p| p.into_inner());
         CacheStats { entries: inner.values.len(), ..inner.stats }
     }
+
+    pub fn hit_ratio(&self) -> Option<f64> {
+        let stats = self.stats();
+        let lookups = stats.hits + stats.misses;
+        if lookups == 0 { None } else { Some(stats.hits as f64 / lookups as f64) }
+    }
 }
