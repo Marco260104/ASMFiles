@@ -6,6 +6,8 @@ extern FindNextFileW:proc
 extern FindClose:proc
 extern SendMessageW:proc
 extern SetWindowTextW:proc
+extern FileTimeToSystemTime:proc
+extern wsprintfW:proc
 
 LVM_INSERTITEMW equ 104Dh       ; LVM_FIRST (0x1000) + 77 decimal
 LVM_SETITEMTEXTW equ 1074h      ; LVM_FIRST + 116 decimal
@@ -22,6 +24,8 @@ findBuffer dw 592 dup(0)
 rowBuffer dw 520 dup(0)
 kindBuffer dw 16 dup(0)
 sizeBuffer dw 32 dup(0)
+dateBuffer dw 32 dup(0)
+dateFormat dw '%','0','4','u','-','%','0','2','u','-','%','0','2','u',' ','%','0','2','u',':','%','0','2','u',' ','U','T','C',0
 kindDir dw 'F','o','l','d','e','r',0
 kindFile dw 'F','i','l','e',0
 statusLiteral dw 'L','o','c','a','l',' ','f','o','l','d','e','r',0
@@ -168,6 +172,8 @@ kind_ready:
     mov qword ptr [rcx+248],rax
     mov eax,dword ptr [findBuffer]
     mov dword ptr [rcx+232],eax
+    mov rax,qword ptr [findBuffer+20]
+    mov qword ptr [rcx+240],rax
     mov rax,qword ptr [countTotal]
     inc rax
     mov qword ptr [cacheCount],rax
@@ -216,6 +222,22 @@ size_ready:
     mov r8d,eax
     lea r9,lvItem
     call SendMessageW
+    mov rcx,qword ptr [slotPtr]
+    call format_utc
+    test eax,eax
+    jz date_ready
+    mov rax,qword ptr [countTotal]
+    mov dword ptr [lvItem+4],eax
+    mov dword ptr [lvItem+8],3
+    lea rdx,dateBuffer
+    mov qword ptr [lvItem+24],rdx
+    mov dword ptr [lvItem+32],32
+    mov rcx,qword ptr [listWindow]
+    mov edx,LVM_SETITEMTEXTW
+    mov r8d,eax
+    lea r9,lvItem
+    call SendMessageW
+date_ready:
     ; Native list state stays valid across these same-thread W notifications.
     inc qword ptr [countTotal]
     ; Keep cacheCount as the snapshot count even after the list reaches a cap.
@@ -303,8 +325,45 @@ dec_copy:
 dec_done:
     ret
 decimal_size ENDP
-END
+format_utc PROC
+    ; rcx=cache record with FILETIME at +240. Writes UTC dateBuffer.
+    push rbp
+    mov rbp,rsp
+    sub rsp,0A0h
+    mov rax,qword ptr [rcx+240]
+    mov qword ptr [rbp-40],rax
+    lea rcx,[rbp-40]
+    lea rdx,[rbp-60h]
+    call FileTimeToSystemTime
+    test eax,eax
+    jz utc_no
+    lea rcx,dateBuffer
+    lea rdx,dateFormat
+    lea rax,[rbp-60h]               ; SYSTEMTIME has WORD fields
+    lea rdx,dateFormat
+    movzx r8d,word ptr [rax]        ; wYear
+    movzx r9d,word ptr [rax+2]      ; wMonth
+    movzx ecx,word ptr [rax+6]      ; wDay (skip wDayOfWeek)
+    mov qword ptr [rsp+20h],rcx
+    movzx r10d,word ptr [rax+8]     ; wHour
+    mov qword ptr [rsp+28h],r10
+    movzx r11d,word ptr [rax+10]    ; wMinute
+    mov qword ptr [rsp+30h],r11
+    lea rcx,dateBuffer
+    call wsprintfW
+    mov eax,1
+    jmp utc_done
+utc_no:
+    lea rcx,dateBuffer
+    mov word ptr [rcx],0
+    xor eax,eax
+utc_done:
+    add rsp,0A0h
+    pop rbp
+    ret
+format_utc ENDP
 
+END
 
 
 
