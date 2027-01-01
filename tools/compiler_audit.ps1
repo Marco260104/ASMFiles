@@ -14,12 +14,12 @@ foreach ($file in $files) {
         if ($line -match '\brep\s+(movsb|stosb|movsw)\b' -and -not ($lines[($i-4)..$i] -join ' ' -match 'rcx|ecx' -or $lines[($i+1)..($i+4)] -join ' ' -match 'rcx|ecx')) {
             $warnings.Add([pscustomobject]@{Code='W_MEM_REP_UNBOUNDED';File="$($file.Name):$n";Message='repeat-copy without visible length check';Recommendation='set RCX from a validated bound before REP'})
         }
-        if ($line -match '\b(sub|mov)\s+rsp,\s*(4[0-9a-fA-F]*|0x[0-9a-fA-F]+)h\b' -and $line -match '5[0-9a-fA-F]h') {
-            $warnings.Add([pscustomobject]@{Code='W_ABI_SHADOW_SPACE';File="$($file.Name):$n";Message='stack reservation may omit 32-byte shadow space';Recommendation='use at least 20h shadow space plus 8-byte call alignment'})
+        if ($line -match '\b(sub|mov)\s+rsp,\s*(0[hH]|10h|20h|30h)\b') {
+            $warnings.Add([pscustomobject]@{Code='W_ABI_SHADOW_SPACE';File="$($file.Name):$n";Message='stack reservation may omit 32-byte shadow space';Recommendation='reserve at least 20h shadow space plus 8-byte call alignment'})
         }
         if ($line -match '\b(call|ret)\b' -and $line -notmatch '\bpush|\bpop|\brbp') { }
         if ($line -match '\bmov\s+r(1[2-5]|bx|si|di)\b' -and $line -match '\b(eax|ecx|edx|r8|r9|r10|r11)\b') { }
-        if ($line -match '\bmov\s+(e|r)(ax|bx|cx|dx|si|di|si)\b' -and $line -match '\b(r(ax|bx|cx|dx|si|di)|xmm[6-9]|xmm1[0-5])\b') {
+        if ($line -match '\bmov\s+(eax|ebx|ecx|edx|esi|edi)\b' -and $line -match '\b(r(ax|bx|cx|dx|si|di)|xmm[6-9]|xmm1[0-5])\b') {
             $warnings.Add([pscustomobject]@{Code='W_REG_TRUNCATION';File="$($file.Name):$n";Message='low-width register use appears beside a 64-bit value';Recommendation='use the intended 64-bit register or an explicit movzx/movsx extension'})
         }
         if ($line -match '^\s*(CreateFileW|CreateFileA|CreateWindowExW|FindFirstFileW)\s*\(') { }

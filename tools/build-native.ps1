@@ -26,7 +26,7 @@ Write-Output "ml64=$ml64"
 Write-Output "link=$link"
 Write-Output "rc=$rc"
 $objs = @()
-Get-ChildItem -LiteralPath $src -Filter '*.asm' -File | ForEach-Object {
+Get-ChildItem -LiteralPath $src -Filter '*.asm' -File | Where-Object { $_.Name -notin @('compiler.asm', 'shell_ui.asm') } | ForEach-Object {
     $obj = Join-Path $build ($_.BaseName + '.obj')
     & $ml64 /nologo /c /Fo $obj /I $src $_.FullName
     if ($LASTEXITCODE -ne 0) { throw "ml64 failed for $($_.Name)" }
@@ -55,5 +55,7 @@ $libs = @(
 $args = @('/nologo', '/SUBSYSTEM:WINDOWS', '/MACHINE:X64', '/ENTRY:mainCRTStartup', ("/OUT:$out")) + $allObjects + $libs
 & $link @args
 if ($LASTEXITCODE -ne 0) { throw 'link failed' }
+$audit = Join-Path $root 'tools\compiler_audit.ps1'
+if (Test-Path -LiteralPath $audit) { & $audit -Root $root; if ($LASTEXITCODE -ne 0) { throw 'compiler audit failed' } }
 Write-Output "output=$out"
 Get-FileHash -LiteralPath $out -Algorithm SHA256
