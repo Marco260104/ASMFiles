@@ -17,6 +17,10 @@ extern SetTextColor:proc
 extern SetBkColor:proc
 extern PostQuitMessage:proc
 extern preview_notify:proc
+extern win_ui_on_destroy:proc
+extern win_ui_layout:proc
+extern SetWindowPos:proc
+extern win_ui_dpi_changed:proc
 .data
 className dw 'A','S','M','F','i','l','e','s','N','a','t','i','v','e','W','i','n','d','o','w',0
 windowTitle dw 'A','S','M','F','i','l','e','s',0
@@ -38,12 +42,66 @@ wnd_proc PROC
     je wnd_static_color
     cmp edx,2
     je wnd_destroy
+    cmp edx,5
+    je wnd_size
+    cmp edx,2E0h
+    je wnd_dpi_changed
     call DefWindowProcW
     jmp wnd_return
 wnd_notify:
     mov rcx,[rbp-24]         ; wParam = HWND of notifying control
     mov rdx,[rbp-32]         ; lParam = NMHDR (same UI thread)
     call preview_notify
+    jmp wnd_return
+wnd_size:
+    ; DefWindowProcW finishes its own resize bookkeeping first; the UI owner
+    ; reads the real client rectangle and sets the four child bounds.
+    call DefWindowProcW
+    mov rcx,[rbp-8]
+    mov edx,dword ptr [rbp-16]
+    mov r8,[rbp-24]
+    mov r9,[rbp-32]
+    call win_ui_layout
+    jmp wnd_return
+wnd_dpi_changed:
+    ; Use Windows' suggested outer rectangle in physical pixels for the new monitor.
+    ; Preserve the register and stack conventions of SetWindowPos.
+    mov rax,[rbp-32]             ; lParam = RECT*
+    test rax,rax
+    jz wnd_dpi_end
+    mov ecx,dword ptr [rbp-24]   ; new X DPI loword / new Y DPI highword
+    test ecx,ecx
+    jz wnd_dpi_end
+    mov edx,ecx
+    shr edx,16
+    test edx,edx
+    jz wnd_dpi_end
+    mov edx,dword ptr [rax+8]
+    sub edx,dword ptr [rax]      ; proposed width
+    mov r10d,edx
+    mov edx,dword ptr [rax+12]
+    sub edx,dword ptr [rax+4]    ; proposed height
+    mov r11d,edx
+    test r10d,r10d
+    jle wnd_dpi_end
+    test r11d,r11d
+    jle wnd_dpi_end
+    mov ecx,dword ptr [rax]      ; proposed X
+    mov r9d,dword ptr [rax+4]    ; proposed Y
+    mov r8d,ecx                  ; signature: r8d=X, r9d=Y
+    mov rcx,[rbp-8]              ; parent HWND
+    xor edx,edx                  ; leave Z-order alone
+    sub rsp,30h
+    mov qword ptr [rsp+20h],r10
+    mov qword ptr [rsp+28h],r11
+    call SetWindowPos
+    add rsp,30h
+    ; Delegate the recorded DPI and final re-layout after applying the bounds.
+    mov rcx,[rbp-8]
+    mov edx,dword ptr [rbp-16]
+    call win_ui_dpi_changed
+wnd_dpi_end:
+    xor eax,eax
     jmp wnd_return
 wnd_static_color:
     mov rcx,[rbp-24]
@@ -55,6 +113,10 @@ wnd_static_color:
     mov rax,qword ptr [windowBrush]
     jmp wnd_return
 wnd_destroy:
+    ; Notify the UI owner before the top-level window goes away. The callback
+    ; only schedules controlled child teardown; it does not delete fonts here.
+    ; rcx still holds the parent HWND from the message dispatch.
+    call win_ui_on_destroy
     xor ecx,ecx
     call PostQuitMessage
     xor eax,eax
@@ -121,6 +183,8 @@ mainCRTStartup PROC
     lea rdx,[rbp-32]
     lea r8,[rbp-40]
     lea r9,[rbp-48]
+    lea rax,[rbp-50]
+    mov qword ptr [rsp+20h],rax
     call win_ui_init
     lea rdi,[rbp-70h]
 loop_here:
@@ -148,7 +212,3 @@ done:
     call ExitProcess
 mainCRTStartup ENDP
 END
-
-
-
-

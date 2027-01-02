@@ -26,3 +26,9 @@ BEGIN
     VALUE "Translation", 0x409, 1200
   END
 END
+
+E101 BITMAP "icons/home.bmp"
+E102 BITMAP "icons/star-favorites.bmp"
+E103 BITMAP "icons/disk-drive.bmp"
+E104 BITMAP "icons/network.bmp"
+#include "resources/icons.rc"

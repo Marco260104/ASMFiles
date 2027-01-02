@@ -1,0 +1,25 @@
+#pragma code_page(65001)
+// Turno 4: catálogo activo, no los BITMAP E101..E104 de src/icons.
+// ID RT_ICON. Fuente física: assets/active/icons/ID.ico, relativa a este archivo.
+// SVG original -> ICO DIB 32 bpp + máscara AND; frames 24,32,40,48,64,96.
+// Tinta de diseño original #D4D4D8; tinta activa clara #F1E9E4.
+E201 ICON "../assets/active/icons/home.ico"
+E202 ICON "../assets/active/icons/star-favorites.ico"
+E203 ICON "../assets/active/icons/desktop.ico"
+E204 ICON "../assets/active/icons/downloads.ico"
+E205 ICON "../assets/active/icons/documents.ico"
+E206 ICON "../assets/active/icons/pictures.ico"
+E207 ICON "../assets/active/icons/music.ico"
+E208 ICON "../assets/active/icons/videos.ico"
+E209 ICON "../assets/active/icons/disk-drive.ico"
+E20A ICON "../assets/active/icons/network.ico"
+E20B ICON "../assets/active/icons/back.ico"
+E20C ICON "../assets/active/icons/forward.ico"
+E20D ICON "../assets/active/icons/up.ico"
+E20E ICON "../assets/active/icons/refresh.ico"
+E20F ICON "../assets/active/icons/new.ico"
+E210 ICON "../assets/active/icons/view-grid.ico"
+E211 ICON "../assets/active/icons/view-list.ico"
+E212 ICON "../assets/active/icons/preview.ico"
+E213 ICON "../assets/active/icons/search.ico"
+E214 ICON "../assets/active/icons/settings.ico"
